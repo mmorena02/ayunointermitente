@@ -174,6 +174,7 @@ header.top .fecha{font-size:14px;opacity:.78;text-transform:capitalize}
 .chk b{display:block;font-size:16px}
 .chk span{font-size:13.5px;color:var(--muted)}
 .chk .tx{flex:1;text-align:left}
+.chk .hh{flex:0 0 auto;font-size:15px;font-weight:700;color:var(--teal);font-variant-numeric:tabular-nums;border:1.5px solid var(--line);border-radius:10px;padding:7px 10px}
 </style>
 <style>
 .cafe{display:flex;align-items:center;justify-content:space-between;gap:12px}
@@ -196,7 +197,7 @@ header.top .fecha{font-size:14px;opacity:.78;text-transform:capitalize}
 <h2 class="tit" id="t-deldia">DEL DÍA</h2>
 <div class="card" id="c-deldia" style="padding:4px 16px">
   <button class="chk" id="k-creatina"><span class="box">✓</span><span class="tx"><b>Creatina</b><span>5 g. Todos los días, entrenes o no.</span></span></button>
-  <button class="chk" id="k-batido"><span class="box">✓</span><span class="tx"><b>Batido</b><span>1 scoop + 250 ml de leche, al terminar de entrenar.</span></span></button>
+  <button class="chk" id="k-batido"><span class="box">✓</span><span class="tx"><b>Batido</b><span>1 scoop + 250 ml de leche, al terminar de entrenar.</span></span><span class="hh hide" id="k-batido-h"></span></button>
   <button class="chk" id="k-entreno"><span class="box">✓</span><span class="tx"><b>Entrené</b><span>Marcá el día que hiciste rutina.</span></span></button>
   <div class="hide" id="gasto" style="padding:4px 0 14px">
     <div class="pin" style="align-items:flex-end">
@@ -570,7 +571,7 @@ const ETIQ_DEF={"t": "Mirá siempre la etiqueta", "x": "Lo que más hincha no es
 let EVITAR=EVITAR_DEF, ETIQ=ETIQ_DEF;
 let PLANES=PLANES_DEF, FASES=FASES_DEF, ALIMENTOS=ALIMENTOS_DEF;
 let COMIDAS=PLANES[0].comidas;
-const DEF={abre:"13:30",cierra:"22:00",meta:2800,botella:750,kcal:2100,prot:165,plan:"mario",tipo:"16:8",mods:{creatina:true,batido:true,entreno:true},inicio:"",dias:{},pesos:[],ev:{},evp:[]};
+const DEF={abre:"13:30",cierra:"22:00",meta:2800,botella:750,kcal:2100,prot:165,plan:"mario",tipo:"16:8",mods:{creatina:true,batido:true,entreno:true},inicio:"",dias:{},pesos:[],ev:{},evp:[],ultimaM:false};
 const fresco=()=>JSON.parse(JSON.stringify(DEF));
 let S=fresco();
 const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
@@ -597,7 +598,7 @@ function moverDia(n){
   VER=(k===hoyK())?null:k;
   pintar();
 }
-function dia(){const k=verK();if(!S.dias[k])S.dias[k]={agua:0,cafe:0,creatina:false,batido:false,entreno:false,com:{},items:{},hora:{}};if(!S.mods)S.mods={creatina:true,batido:true,entreno:true};
+function dia(){const k=verK();if(!S.dias[k])S.dias[k]={agua:0,cafe:0,creatina:false,batido:false,entreno:false,com:{},items:{},hora:{},horaM:{}};if(!S.mods)S.mods={creatina:true,batido:true,entreno:true};
   const d=S.dias[k];if(!d.items)d.items={};if(!d.com)d.com={};if(!d.hora)d.hora={};return d;}
 const min=t=>{const[a,b]=t.split(":").map(Number);return a*60+b;};
 const hm=m=>{m=Math.max(0,Math.round(m));return Math.floor(m/60)+" h "+String(m%60).padStart(2,"0")+" min";};
@@ -735,6 +736,12 @@ function pintarChecks(){
     const on=m[k]!==false; $(s).classList.toggle("hide",!on);
     if(on){algo=true; $(s).classList.toggle("on",!!d[k]);}
   });
+  const bh=$("#k-batido-h"), ib=iBatido();
+  if(bh){
+    const ver=(m.batido!==false)&&d.batido&&ib>=0;
+    bh.classList.toggle("hide",!ver);
+    if(ver)bh.textContent=(d.hora&&d.hora[ib])||COMIDAS[ib].h||"";
+  }
   $("#c-deldia").classList.toggle("hide",!algo);
   $("#t-deldia").classList.toggle("hide",!algo);
   pintarGasto();
@@ -1103,8 +1110,10 @@ $("#b-cafe-mas").onclick=()=>{const d=dia();d.cafe=(d.cafe||0)+1;guardar();pinta
 $("#b-cafe-menos").onclick=()=>{const d=dia();d.cafe=Math.max(0,(d.cafe||0)-1);guardar();pintarCafe();};
 $("#b-agua-menos").onclick=()=>agua(-250);
 [["#k-creatina","creatina"],["#k-batido","batido"],["#k-entreno","entreno"]].forEach(([s,k])=>
-  $(s).onclick=()=>{const d=dia();d[k]=!d[k];
-    if(k==="batido"&&d[k])marcarComido(-1);
+  $(s).onclick=ev=>{
+    if(k==="batido"&&ev.target.closest("#k-batido-h")){const ib=iBatido();if(ib>=0)hojaHora(ib);return;}
+    const d=dia();d[k]=!d[k];
+    if(k==="batido"){ if(d[k])marcarComido(iBatido()); else recalcularUltima(); }
     guardar();pintarChecks();pintarComidasHoy();pintarEstado();pintarEtapas();});
 $("#comidas-hoy").onclick=e=>{
   const d=dia();
@@ -1116,7 +1125,7 @@ $("#comidas-hoy").onclick=e=>{
   const tk=e.target.closest("button[data-tick]");
   if(tk){const [i,j]=tk.dataset.tick.split("_").map(Number);
     const x=d.items[i][j]; x.ck=!x.ck;
-    if(x.ck)marcarComido(i);
+    if(x.ck)marcarComido(i); else olvidarComida(i);
     guardar(); pintarComidasHoy(); pintarEstado(); pintarEtapas(); return;}
   const sa=e.target.closest("button[data-saca]");
   if(sa){const [i,j]=sa.dataset.saca.split("_").map(Number);
@@ -1129,7 +1138,7 @@ $("#comidas-hoy").onclick=e=>{
   if(td){const i=+td.dataset.todos, arr=d.items[i]||[];
     const faltan=arr.some(x=>!x.ck);
     arr.forEach(x=>x.ck=faltan);
-    if(faltan)marcarComido(i);
+    if(faltan)marcarComido(i); else olvidarComida(i);
     guardar(); pintarComidasHoy(); pintarEstado(); pintarEtapas(); return;}
   const ms=e.target.closest("button[data-mas]");
   if(ms){abrirHoja(+ms.dataset.mas);}
@@ -1213,8 +1222,9 @@ function hojaHora(i){
   const d=dia(), c=COMIDAS[i], actual=(d.hora&&d.hora[i])||c.h;
   const w=document.createElement("div"); w.className="hoja";
   w.innerHTML='<div class="pan" style="max-height:none">'+
-    '<div style="font-weight:800;font-size:18px;padding:4px 2px 2px">Hora de la '+esc(c.n.toLowerCase())+'</div>'+
-    '<p class="resu" style="margin:0 0 10px">Prevista a las '+esc(c.h)+'. Poné la hora real si comiste a otra.</p>'+
+    '<div style="font-weight:800;font-size:18px;padding:4px 2px 2px">¿A qué hora?</div>'+
+    '<p class="resu" style="margin:0 0 10px"><b>'+esc(c.n)+'</b>'+(c.h?' · prevista a las '+esc(c.h):'')+
+      '. Poné la hora real si fue a otra.</p>'+
     '<input id="hh" type="time" value="'+esc(actual)+'" style="font-size:20px;text-align:center">'+
     '<div class="btns" style="margin-top:12px"><button class="btn gris" style="flex:1" data-no>Cancelar</button>'+
     '<button class="btn" style="flex:1" data-si>Guardar</button></div>'+
@@ -1225,17 +1235,20 @@ function hojaHora(i){
   const inp=w.querySelector("#hh");
   const grabar=(tambienUltima)=>{
     const v=inp.value; if(!v)return;
-    d.hora[i]=v;
+    d.hora=d.hora||{}; d.hora[i]=v;
+    d.horaM=d.horaM||{}; d.horaM[i]=true;
     if(tambienUltima){
       const n=new Date(), [hh,mm]=v.split(":").map(Number);
       const f=new Date(n.getFullYear(),n.getMonth(),n.getDate(),hh,mm,0);
-      S.ultima=f.toISOString(); sincroEdit();
+      S.ultima=f.toISOString(); S.ultimaM=true; sincroEdit();
     }
-    guardar(); pintarComidasHoy(); pintarEstado(); pintarEtapas(); cerrarHoja(w);
+    if(!tambienUltima)recalcularUltima();
+    guardar(); pintarComidasHoy(); pintarChecks(); pintarEstado(); pintarEtapas(); cerrarHoja(w);
   };
   w.onclick=ev=>{
     if(ev.target===w||ev.target.closest("[data-no]")){cerrarHoja(w);return;}
-    if(ev.target.closest("[data-reset]")){delete d.hora[i];guardar();pintarComidasHoy();cerrarHoja(w);return;}
+    if(ev.target.closest("[data-reset]")){delete d.hora[i];if(d.horaM)delete d.horaM[i];
+      recalcularUltima();guardar();pintarComidasHoy();pintarChecks();pintarEstado();pintarEtapas();cerrarHoja(w);return;}
     if(ev.target.closest("[data-ult]")){grabar(true);return;}
     if(ev.target.closest("[data-si]")){grabar(false);}
   };
@@ -1401,22 +1414,62 @@ function abrirHoja(i){
   setTimeout(()=>bus.focus(),80);
 }
 // Tildar comida de hoy significa que comiste: el ayuno vuelve a cero desde ese momento.
+const iBatido=()=>COMIDAS.findIndex(c=>c.n==="BATIDO");
+const dosP=v=>String(v).padStart(2,"0");
+const hhmm=d=>dosP(d.getHours())+":"+dosP(d.getMinutes());
+// Hora de una comida en un día: la que puso a mano, la que quedó al tildar, o la prevista.
+function horaDe(d,i){ return (d.hora&&d.hora[i])||((COMIDAS[i]||{}).h)||""; }
+function fechaHora(k,h){ if(!h)return null; const [hh,mm]=h.split(":").map(Number);
+  const f=dFecha(k); f.setHours(hh,mm,0,0); return f; }
+// La comida tildada más tardía, de hoy hacia atrás.
+function ultimaReal(){
+  const ks=Object.keys(S.dias||{}).sort().reverse(), ahora=new Date();
+  for(let z=0;z<ks.length;z++){
+    const k=ks[z], d=S.dias[k]||{}; let mejor=null;
+    Object.keys(d.items||{}).forEach(j=>{
+      if((d.items[j]||[]).some(x=>x.ck)){
+        const f=fechaHora(k,horaDe(d,+j));
+        if(f&&f<=ahora&&(!mejor||f>mejor))mejor=f;}
+    });
+    if(d.batido&&(S.mods||{}).batido!==false){
+      const ib=iBatido(), f=ib>=0?fechaHora(k,horaDe(d,ib)):null;
+      if(f&&f<=ahora&&(!mejor||f>mejor))mejor=f;
+    }
+    if(mejor)return mejor;
+  }
+  return null;
+}
+// Al destildar: si no queda nada marcado en esa comida, se olvida la hora puesta sola.
+function olvidarComida(i){
+  if(!esHoy())return;
+  const d=dia();
+  const queda=(d.items[i]||[]).some(x=>x.ck);
+  if(!queda && d.hora && d.hora[i] && !(d.horaM&&d.horaM[i])) delete d.hora[i];
+  recalcularUltima();
+}
+function recalcularUltima(){
+  if(S.ultimaM)return;               // la fijaste a mano: no se toca
+  const f=ultimaReal();
+  S.ultima = f ? f.toISOString() : "";
+  sincroEdit();
+}
 function marcarComido(i){
   if(!esHoy())return;
   const d=dia(), ahora=new Date();
+  const manual=(i>=0)&&d.horaM&&d.horaM[i];
   let t=ahora;
-  const hr=(i>=0)&&d.hora&&d.hora[i];
-  if(hr){const [hh,mm]=hr.split(":").map(Number);
+  if(manual){
+    const [hh,mm]=(d.hora[i]||hhmm(ahora)).split(":").map(Number);
     const c=new Date(ahora.getFullYear(),ahora.getMonth(),ahora.getDate(),hh,mm,0);
-    if(c<=ahora)t=c;}
-  if(i>=0 && !(d.hora&&d.hora[i])){
-    d.hora=d.hora||{};
-    d.hora[i]=String(ahora.getHours()).padStart(2,"0")+":"+String(ahora.getMinutes()).padStart(2,"0");
+    if(c<=ahora)t=c;
+  }else if(i>=0){                     // sin hora propia: queda la del último tilde
+    d.hora=d.hora||{}; d.hora[i]=hhmm(ahora);
   }
+  S.ultimaM=false;
   const ant=S.ultima?new Date(S.ultima):null;
   if(!ant||isNaN(ant)||t>ant){S.ultima=t.toISOString();sincroEdit();}
 }
-function fijarUltima(d){S.ultima=d.toISOString();guardar();pintarEstado();pintarEtapas();sincroEdit();}
+function fijarUltima(d){S.ultima=d.toISOString();S.ultimaM=true;guardar();pintarEstado();pintarEtapas();sincroEdit();}
 function sincroEdit(){
   const u=S.ultima?new Date(S.ultima):new Date();
   const p=n=>String(n).padStart(2,"0");
