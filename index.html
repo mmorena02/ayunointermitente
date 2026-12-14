@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Mi plan 16:8</title>
-<meta name="claude:search" content="Aplicacion personal de seguimiento de ayuno intermitente para telefono, con tipos de ayuno 12:12, 14:10, 16:8, 18:6 y 20:4 y varios planes de comida. Muestra si la ventana de comida esta abierta o cerrada con cuenta regresiva, muestra en que etapa del ayuno esta el cuerpo con icono y barra de progreso, suma calorias y proteina del dia con una lista de alimentos en medidas caseras, registra vasos de agua hacia una meta diaria, marca creatina y batido de proteina, lista las comidas con cantidades exactas y guarda el peso semanal y la cintura. Pensada como panel diario de dieta y entrenamiento, se guarda en la pantalla de inicio y funciona sin conexion.">
+<meta name="claude:search" content="Aplicacion personal de seguimiento de ayuno intermitente para telefono, con tipos de ayuno 12:12, 14:10, 16:8, 18:6 y 20:4 y varios planes de comida; admite mas de una persona en el mismo telefono. Muestra si la ventana de comida esta abierta o cerrada con cuenta regresiva, muestra en que etapa del ayuno esta el cuerpo con icono y barra de progreso, suma calorias y proteina del dia con una lista de alimentos en medidas caseras, registra vasos de agua hacia una meta diaria, marca creatina y batido de proteina, lista las comidas con cantidades exactas y guarda el peso semanal y la cintura. Pensada como panel diario de dieta y entrenamiento, se guarda en la pantalla de inicio y funciona sin conexion.">
 <style>
 :root{--bg:#F3F6F8;--card:#fff;--ink:#1F2A36;--muted:#5A6977;--line:#DCE3E9;--navy:#2E3C4B;--teal:#13707F;--teal2:#E6F1F2;--orange:#E08A1E;--ok:#2E7D5B}
 @media (prefers-color-scheme:dark){:root{--bg:#141B22;--card:#1E272F;--ink:#E8EEF2;--muted:#9AA8B4;--line:#2E3A45;--navy:#C8D4DC;--teal:#4FB3C0;--teal2:#1B3238}}
@@ -211,7 +211,7 @@ header.top .fecha{font-size:14px;opacity:.78;text-transform:capitalize}
        <div class="b"><i id="t-prot-b" style="width:0%"></i></div></div>
 </div>
 
-<h2 class="tit">COMIDAS DE HOY</h2>
+<h2 class="tit">COMIDAS DE HOY <span id="plan-act" style="letter-spacing:0;text-transform:none;font-weight:400"></span></h2>
 <div class="card" style="padding:4px 16px" id="comidas-hoy"></div>
 
 <style>
@@ -311,6 +311,19 @@ svg.graf{width:100%;height:120px;display:block;margin-top:6px}
     <label style="flex:1;font-size:13.5px;color:var(--muted)">Abre<br><input id="s-abre" type="time" style="width:100%;margin-top:4px"></label>
   </div>
   <div class="pin" style="margin-top:10px">
+    <label style="flex:1;font-size:13.5px;color:var(--muted)">Persona<br>
+      <select id="s-persona" style="width:100%;margin-top:4px;font:inherit;padding:12px;border-radius:12px;border:1.5px solid var(--line);background:var(--card);color:var(--ink)"></select></label>
+  </div>
+  <div class="btns" style="margin-top:9px">
+    <button class="btn gris" style="flex:1;color:var(--teal);border-color:var(--teal)" id="b-nueva">Agregar persona</button>
+    <button class="btn gris" style="flex:1" id="b-renom">Cambiar nombre</button>
+  </div>
+  <div class="btns" style="margin-top:9px">
+    <button class="btn gris" style="flex:1" id="b-borrar">Empezar de cero</button>
+    <button class="btn gris" style="flex:1" id="b-sacar">Sacar esta persona</button>
+  </div>
+  <p class="resu" style="margin:9px 0 0">Cada persona lleva sus propios días, su peso y sus ajustes. En otro teléfono no hace falta: ahí ya arranca vacío.</p>
+  <div class="pin" style="margin-top:14px">
     <label style="flex:1;font-size:13.5px;color:var(--muted)">Plan de comidas<br>
       <select id="s-plan" style="width:100%;margin-top:4px;font:inherit;padding:12px;border-radius:12px;border:1.5px solid var(--line);background:var(--card);color:var(--ink)"></select></label>
   </div>
@@ -366,10 +379,16 @@ const ALIMENTOS_DEF=[["Carne vacuna magra asada", "1 palma (150 g)", 300, 45], [
 let PLANES=PLANES_DEF, FASES=FASES_DEF, ALIMENTOS=ALIMENTOS_DEF;
 let COMIDAS=PLANES[0].comidas;
 const DEF={abre:"13:30",cierra:"22:00",meta:2800,botella:750,kcal:2100,prot:165,plan:"mario",tipo:"16:8",inicio:"",dias:{},pesos:[]};
-let S=Object.assign({},DEF);
+const fresco=()=>JSON.parse(JSON.stringify(DEF));
+let S=fresco();
 const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
-const KEY="mm16x8v1";
-function cargar(){try{const r=localStorage.getItem(KEY);if(r)S=Object.assign({},DEF,JSON.parse(r));}catch(e){}}
+const KPERF="mm16x8perfiles", KPLAN="mm16x8plan";
+let PERF={lista:[{n:"Yo",k:"mm16x8v1"}],act:"mm16x8v1"};
+try{const r=localStorage.getItem(KPERF); if(r)PERF=JSON.parse(r);}catch(e){}
+function guardarPerf(){try{localStorage.setItem(KPERF,JSON.stringify(PERF));}catch(e){}}
+let KEY=PERF.act||"mm16x8v1";
+const nombrePerf=()=>(PERF.lista.find(x=>x.k===KEY)||{n:"Yo"}).n;
+function cargar(){try{const r=localStorage.getItem(KEY);if(r)S=Object.assign(fresco(),JSON.parse(r));}catch(e){}}
 function guardar(){try{localStorage.setItem(KEY,JSON.stringify(S));}catch(e){}}
 const hoyK=()=>{const d=new Date();return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");};
 const esc=t=>String(t).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;"}[c]));
@@ -405,7 +424,7 @@ function pintarEstado(){
   }
   $("#c-pizza").classList.toggle("hide",n.getDay()!==6);
   const f=["domingo","lunes","martes","miércoles","jueves","viernes","sábado"][n.getDay()];
-  $("#fecha").textContent=f+" "+n.getDate();
+  $("#fecha").textContent=nombrePerf()+" · "+f+" "+n.getDate();
 }
 function aplicarDatos(p){
   if(p.planes&&p.planes.length)PLANES=p.planes;
@@ -518,6 +537,8 @@ function pintarComidasHoy(){
     }
   });
   $("#comidas-hoy").innerHTML=h;
+  const pl=PLANES.find(x=>x.id===S.plan);
+  $("#plan-act").textContent=pl?"· "+pl.nombre:"";
   pintarTotales();
 }
 function pintarListaComidas(){
@@ -741,6 +762,52 @@ $("#b-copiar").onclick=async()=>{
   try{await navigator.clipboard.writeText(JSON.stringify(S));$("#aviso").textContent="Respaldo copiado. Pegalo en un mail o nota para guardarlo.";}
   catch(e){$("#aviso").textContent="No se pudo copiar en este navegador.";}
 };
+function pintarPersonas(){
+  const sel=$("#s-persona"); if(!sel)return;
+  sel.innerHTML=PERF.lista.map(p=>'<option value="'+esc(p.k)+'"'+(p.k===KEY?" selected":"")+'>'+esc(p.n)+'</option>').join("");
+}
+function hojaSimple(titulo,cuerpo,alAceptar,textoBoton,peligro){
+  const w=document.createElement("div"); w.className="hoja";
+  w.innerHTML='<div class="pan" style="max-height:none"><div style="font-weight:800;font-size:18px;padding:4px 2px 10px">'+
+    esc(titulo)+'</div>'+cuerpo+
+    '<div class="btns" style="margin-top:14px"><button class="btn gris" style="flex:1" data-no>Cancelar</button>'+
+    '<button class="btn" style="flex:1'+(peligro?';background:#C4552F':'')+'" data-si>'+esc(textoBoton)+'</button></div></div>';
+  document.body.appendChild(w);
+  w.onclick=ev=>{
+    if(ev.target===w||ev.target.closest("[data-no]")){w.remove();return;}
+    if(ev.target.closest("[data-si]")){const v=(w.querySelector("input")||{}).value;w.remove();alAceptar(v);}
+  };
+  const i=w.querySelector("input"); if(i)setTimeout(()=>i.focus(),80);
+}
+$("#b-nueva").onclick=()=>hojaSimple("Agregar persona",
+  '<input type="text" placeholder="Nombre" maxlength="24">'+
+  '<p class="resu" style="margin:9px 0 0">Arranca con todo vacío y con el plan Libre. Tus datos no se tocan.</p>',
+  nom=>{
+    nom=(nom||"").trim().slice(0,24); if(!nom)return;
+    const k="mm16x8v1_"+Date.now().toString(36);
+    PERF.lista.push({n:nom,k:k}); PERF.act=k; guardarPerf();
+    try{localStorage.setItem(k,JSON.stringify(Object.assign(fresco(),{plan:"libre",inicio:hoyK()})));}catch(e){}
+    location.reload();
+  },"Crear");
+$("#b-borrar").onclick=()=>hojaSimple("Empezar de cero",
+  '<p style="margin:0;font-size:15.5px">Esto borra todos los días, el peso y la cintura de <b>'+esc(nombrePerf())+
+  '</b>. No se puede deshacer.</p><p class="resu" style="margin:9px 0 0">Si querés guardarlos antes, cerrá esto y usá Copiar respaldo.</p>',
+  ()=>{try{localStorage.removeItem(KEY);}catch(e){} location.reload();},"Borrar todo",true);
+$("#b-renom").onclick=()=>hojaSimple("Cambiar nombre",
+  '<input type="text" maxlength="24" value="'+esc(nombrePerf())+'">',
+  nom=>{nom=(nom||"").trim().slice(0,24); if(!nom)return;
+    const p=PERF.lista.find(x=>x.k===KEY); if(p)p.n=nom;
+    guardarPerf(); pintarPersonas(); pintarEstado();},"Guardar");
+$("#b-sacar").onclick=()=>{
+  if(PERF.lista.length<2){$("#aviso").textContent="Es la única persona cargada: no se puede sacar.";return;}
+  hojaSimple("Sacar a "+nombrePerf(),
+   '<p style="margin:0;font-size:15.5px">Se borra la persona y todos sus datos. No se puede deshacer.</p>',
+   ()=>{try{localStorage.removeItem(KEY);}catch(e){}
+     PERF.lista=PERF.lista.filter(x=>x.k!==KEY); PERF.act=PERF.lista[0].k;
+     guardarPerf(); location.reload();},"Sacar",true);
+};
+$("#s-persona").onchange=()=>{PERF.act=$("#s-persona").value;guardarPerf();location.reload();};
+
 $("#b-planilla").onclick=async()=>{
   const cab=["Fecha","Kcal","Proteina g","Agua ml","Cafe","Creatina","Batido","Entreno","Peso kg","Cintura cm","Comido"];
   const pesos={},cints={}; S.pesos.forEach(p=>{if(p.kg!==undefined)pesos[p.f]=p.kg;if(p.cm!==undefined)cints[p.f]=p.cm;});
@@ -764,7 +831,7 @@ $("#b-pegar").onclick=()=>{
   i.style.cssText="position:fixed;inset:auto 14px 110px 14px;height:110px;z-index:99;font:14px monospace;padding:8px;border-radius:10px;border:2px solid var(--teal)";
   i.placeholder="Pegá acá el respaldo y tocá fuera";
   document.body.appendChild(i); i.focus();
-  i.onblur=()=>{try{if(i.value.trim()){S=Object.assign({},DEF,JSON.parse(i.value));guardar();pintar();pintarListaComidas();$("#aviso").textContent="Respaldo restaurado.";}}catch(e){$("#aviso").textContent="Ese texto no es un respaldo válido.";}i.remove();};
+  i.onblur=()=>{try{if(i.value.trim()){S=Object.assign(fresco(),JSON.parse(i.value));guardar();pintar();pintarListaComidas();$("#aviso").textContent="Respaldo restaurado.";}}catch(e){$("#aviso").textContent="Ese texto no es un respaldo válido.";}i.remove();};
 };
 
 cargar();
@@ -788,17 +855,17 @@ $("#s-tipo").value=S.tipo||"16:8";
 $("#s-tipo").onchange=aplicarTipo;
 $("#fila-abre").classList.toggle("hide",(S.tipo||"16:8")!=="libre");
 $("#s-plan").onchange=()=>{usarPlan($("#s-plan").value);pintarComidasHoy();pintarListaComidas();};aj("#s-agua","meta",true);aj("#s-botella","botella",true);aj("#s-kcal","kcal",true);aj("#s-prot","prot",true);aj("#s-inicio","inicio");
-pintarPlanes(); pintar(); pintarListaComidas(); sincroEdit(); guardar();
+pintarPlanes(); pintarPersonas(); pintar(); pintarListaComidas(); sincroEdit(); guardar();
 setInterval(()=>{try{pintarEstado();pintarEtapas();}catch(e){}},30000);
 
 // El plan vive en datos.json, al lado de este archivo. Si no se puede leer
 // (abierto como archivo suelto, sin internet la primera vez) usa el de adentro.
-try{const cache=localStorage.getItem(KEY+"plan");
+try{const cache=localStorage.getItem(KPLAN);
     if(cache){const p=JSON.parse(cache);aplicarDatos(p);pintarPlanes();pintarComidasHoy();pintarListaComidas();}}catch(e){}
 fetch("datos.json",{cache:"no-store"}).then(r=>r.ok?r.json():null).then(p=>{
   if(!p||(!p.planes&&!p.comidas))return;
   aplicarDatos(p);
-  try{localStorage.setItem(KEY+"plan",JSON.stringify(p));}catch(e){}
+  try{localStorage.setItem(KPLAN,JSON.stringify(p));}catch(e){}
   pintarPlanes(); pintarComidasHoy(); pintarListaComidas();
 }).catch(()=>{});
 document.addEventListener("visibilitychange",()=>{if(!document.hidden)pintar();});
