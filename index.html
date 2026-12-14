@@ -295,10 +295,10 @@ header.top .fecha{font-size:14px;opacity:.78;text-transform:capitalize}
 .ult span{font-size:13.5px;color:var(--muted);display:block}
 .mini{padding:11px 15px;border-radius:11px;border:1.5px solid var(--teal);color:var(--teal);font-weight:700;font-size:14.5px;white-space:nowrap}
 </style>
-<h2 class="tit" id="t-ultima">ÚLTIMA COMIDA</h2>
+<h2 class="tit" id="t-ultima">DESDE CUÁNDO CUENTA EL AYUNO</h2>
 <div class="card" id="c-ultima">
   <div class="ult">
-    <div><b id="ult-txt">Sin registrar</b><span id="ult-sub">Tocá al terminar de comer.</span></div>
+    <div><b id="ult-txt">Sin registrar</b><span id="ult-sub">Se actualiza solo al tildar comida.</span></div>
     <button class="mini" id="b-ult">Ahora</button>
   </div>
   <div class="btns" style="margin-top:12px">
@@ -904,7 +904,9 @@ $("#comidas-hoy").onclick=e=>{
     guardar();pintarComidasHoy();return;}
   const tk=e.target.closest("button[data-tick]");
   if(tk){const [i,j]=tk.dataset.tick.split("_").map(Number);
-    const x=d.items[i][j]; x.ck=!x.ck; guardar(); pintarComidasHoy(); return;}
+    const x=d.items[i][j]; x.ck=!x.ck;
+    if(x.ck)marcarComido(i);
+    guardar(); pintarComidasHoy(); pintarEstado(); pintarEtapas(); return;}
   const sa=e.target.closest("button[data-saca]");
   if(sa){const [i,j]=sa.dataset.saca.split("_").map(Number);
     d.items[i].splice(j,1); guardar(); pintarComidasHoy(); return;}
@@ -915,7 +917,9 @@ $("#comidas-hoy").onclick=e=>{
   const td=e.target.closest("button[data-todos]");
   if(td){const i=+td.dataset.todos, arr=d.items[i]||[];
     const faltan=arr.some(x=>!x.ck);
-    arr.forEach(x=>x.ck=faltan); guardar(); pintarComidasHoy(); return;}
+    arr.forEach(x=>x.ck=faltan);
+    if(faltan)marcarComido(i);
+    guardar(); pintarComidasHoy(); pintarEstado(); pintarEtapas(); return;}
   const ms=e.target.closest("button[data-mas]");
   if(ms){abrirHoja(+ms.dataset.mas);}
 };
@@ -1142,6 +1146,18 @@ function abrirHoja(i){
   };
   w.onclick=ev=>{if(ev.target===w||ev.target.className==="cerrar")cerrarHoja(w);};
   setTimeout(()=>bus.focus(),80);
+}
+// Tildar comida de hoy significa que comiste: el ayuno vuelve a cero desde ese momento.
+function marcarComido(i){
+  if(!esHoy())return;
+  const d=dia(), ahora=new Date();
+  let t=ahora;
+  const hr=d.hora&&d.hora[i];
+  if(hr){const [hh,mm]=hr.split(":").map(Number);
+    const c=new Date(ahora.getFullYear(),ahora.getMonth(),ahora.getDate(),hh,mm,0);
+    if(c<=ahora)t=c;}
+  const ant=S.ultima?new Date(S.ultima):null;
+  if(!ant||isNaN(ant)||t>ant){S.ultima=t.toISOString();sincroEdit();}
 }
 function fijarUltima(d){S.ultima=d.toISOString();guardar();pintarEstado();pintarEtapas();sincroEdit();}
 function sincroEdit(){
