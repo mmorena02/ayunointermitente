@@ -334,6 +334,7 @@ tr:last-child td{border-bottom:0}
 <p class="resu" style="margin:6px 0 2px">Esta pestaña es solo para consultar qué comer y cuánto. Para registrar lo que comiste, andá a <b>Hoy</b>.</p>
 <div class="card fase"><b id="fase-tit">SEMANA 1</b><p id="fase-txt">—</p></div>
 <div id="lista-comidas"></div>
+<div class="btns" style="margin-top:12px"><button class="btn gris" style="flex:1;color:var(--teal);border-color:var(--teal)" id="b-imp-menu2">⎙ Imprimir o guardar en PDF</button></div>
 </section>
 
 <!-- ====== PESO ====== -->
@@ -431,12 +432,29 @@ svg.graf{width:100%;height:120px;display:block;margin-top:6px}
   <div class="pin" style="margin-top:10px">
     <label style="flex:1;font-size:13.5px;color:var(--muted)">Empecé el plan<br><input id="s-inicio" type="date" style="width:100%;margin-top:4px"></label>
   </div>
-  <div class="btns" style="margin-top:14px">
-    <button class="btn gris" style="flex:1" id="b-copiar">Copiar respaldo</button>
-    <button class="btn gris" style="flex:1" id="b-pegar">Restaurar</button>
+  <h3 style="font-size:15px;margin-top:18px">Mudarte de celular</h3>
+  <p class="resu" style="margin:4px 0 0">Bajá el archivo, pasalo al otro teléfono (mail, WhatsApp, Drive) y ahí tocá Restaurar. Lleva todo: los días, el peso, la cintura y las personas.</p>
+  <div class="btns" style="margin-top:10px">
+    <button class="btn" style="flex:1" id="b-bajar">⤓ Bajar respaldo</button>
+    <button class="btn gris" style="flex:1;color:var(--teal);border-color:var(--teal)" id="b-subir">⤒ Restaurar</button>
+  </div>
+  <input type="file" id="f-resp" accept=".json,application/json" style="display:none">
+  <div class="btns" style="margin-top:9px">
+    <button class="btn gris" style="flex:1;font-size:14px" id="b-copiar">Copiar al portapapeles</button>
+    <button class="btn gris" style="flex:1;font-size:14px" id="b-pegar">Pegar respaldo</button>
   </div>
   <div class="btns" style="margin-top:9px">
     <button class="btn gris" style="flex:1;color:var(--teal);border-color:var(--teal)" id="b-planilla">Copiar para planilla de cálculo</button>
+  </div>
+  <h3 style="font-size:15px;margin-top:18px">Imprimir o guardar en PDF</h3>
+  <p class="resu" style="margin:4px 0 0">Se abre el menú de impresión del teléfono. Ahí elegí <b>Guardar como PDF</b> si lo querés en el celular en vez de en papel.</p>
+  <div class="btns" style="margin-top:10px">
+    <button class="btn gris" style="flex:1" id="b-imp-menu">Menú del plan</button>
+    <button class="btn gris" style="flex:1" id="b-imp-evitar">Qué evitar</button>
+  </div>
+  <div class="btns" style="margin-top:9px">
+    <button class="btn gris" style="flex:1" id="b-imp-rep">Mi reporte</button>
+    <button class="btn" style="flex:1" id="b-imp-todo">Todo junto</button>
   </div>
   <p class="resu" id="aviso" style="margin-top:10px"></p>
 </div>
@@ -479,6 +497,9 @@ svg.graf{width:100%;height:120px;display:block;margin-top:6px}
 <div class="btns" style="margin-top:12px">
   <button class="btn" id="b-ev-nuevo">+ Agregar alimento</button>
 </div>
+<div class="btns" style="margin-top:9px">
+  <button class="btn gris" style="flex:1;color:var(--teal);border-color:var(--teal)" id="b-imp-evitar2">⎙ Imprimir o guardar en PDF</button>
+</div>
 <div class="card eti" id="ev-etiqueta"></div>
 <p class="resu" style="margin:10px 0 0;text-align:center">
   <button id="b-ev-reset" style="color:var(--muted);text-decoration:underline;font-size:14px">Volver a la lista sugerida</button>
@@ -493,6 +514,36 @@ nav.tabs button{flex:1;padding:13px 4px 14px;font-size:13px;font-weight:700;colo
 nav.tabs button .i{display:block;font-size:21px;line-height:1.15}
 nav.tabs button.on{color:var(--teal)}
 </style>
+<div id="impresion"></div>
+<style>
+#impresion{display:none}
+@media print{
+  @page{size:A4;margin:1.5cm}
+  html,body{background:#fff!important;color:#000!important;margin:0;padding:0;font-size:12pt;line-height:1.35}
+  header.top,nav.tabs,main.wrap,.hoja,.nav-dia,.volver{display:none!important}
+  #impresion{display:block!important}
+  #impresion{display:block!important}
+  #impresion .imp-pg{page-break-after:always;break-after:page;display:block}
+  #impresion .imp-pg:last-child{page-break-after:auto;break-after:auto}
+  #impresion .imp-cab{border-bottom:2px solid #000;padding-bottom:6pt;margin-bottom:10pt}
+  #impresion h1{font-size:19pt;margin:0}
+  #impresion .imp-cab p{margin:2pt 0 0;font-size:11pt;color:#333}
+  #impresion h2{font-size:14pt;margin:14pt 0 3pt;page-break-after:avoid}
+  #impresion p{margin:3pt 0}
+  #impresion .imp-r{font-size:11pt;color:#333;margin:0 0 4pt}
+  #impresion .imp-pal{font-size:12pt;margin:4pt 0}
+  #impresion ul{margin:4pt 0 0 0;padding-left:18pt}
+  #impresion li{font-size:12pt;margin:1pt 0}
+  #impresion table{width:100%;border-collapse:collapse;margin:4pt 0 8pt;font-size:12pt;page-break-inside:avoid}
+  #impresion th,#impresion td{border:0.6pt solid #999;padding:4pt 6pt;text-align:left;vertical-align:top}
+  #impresion th{background:#e8e8e8;font-size:11pt}
+  #impresion td.imp-m{color:#333;font-size:11pt;white-space:nowrap}
+  #impresion td.imp-n,#impresion th.imp-n{text-align:right;white-space:nowrap}
+  #impresion tr.imp-tot td{font-weight:700;background:#f2f2f2}
+  #impresion table.imp-kv td:first-child{width:45%}
+}
+</style>
+
 <nav class="tabs">
   <button data-v="hoy" class="on"><span class="i">●</span>Hoy</button>
   <button data-v="comidas"><span class="i">▦</span>Menú</button>
@@ -513,7 +564,7 @@ const ETAPAS=[
  [24,99,"⏳","Ayuno prolongado","Pasaste las 24 horas. Esto ya no es 16:8 y no es lo que estamos haciendo."]
 ];
 const FASES_DEF=[{"t": "SEMANAS 1 Y 2 · SIN LACTOSA", "x": "El batido con agua o leche deslactosada. El yogur, deslactosado. El queso en fetas podés dejarlo. Todo lo demás igual."}, {"t": "SEMANAS 3 Y 4 · SIN FERMENTABLES", "x": "Si no cambió nada, volvé a la leche normal y sacá cinco: cebolla, manzana verde del licuado, pera, pasas de uva y lentejas."}, {"t": "A PARTIR DE LA SEMANA 5", "x": "Quedate con lo que te funcionó. Si ninguna de las dos pruebas cambió nada, eso lo mira un médico antes de seguir tocando la comida."}];
-const ALIMENTOS_DEF=[["Carne vacuna magra asada", "1 palma (150 g)", 300, 45], ["Asado de tira", "1 porción (150 g)", 420, 32], ["Chorizo", "1 unidad (80 g)", 280, 12], ["Morcilla", "1 unidad (80 g)", 300, 10], ["Pechuga de pollo", "1 palma (150 g)", 250, 46], ["Muslo de pollo con piel", "1 unidad (120 g)", 250, 24], ["Cerdo magro (carré)", "1 palma (150 g)", 270, 42], ["Pescado blanco (merluza)", "1 palma (150 g)", 150, 30], ["Atún al agua", "1 lata escurrida (80 g)", 90, 20], ["Huevo", "1 unidad", 78, 6.5], ["Milanesa de carne frita", "1 unidad (120 g)", 330, 22], ["Jamón", "2 fetas (40 g)", 50, 7], ["Yogur descremado sin azúcar", "1 pote (200 g)", 70, 9], ["Leche descremada", "1 vaso (250 ml)", 85, 8], ["Leche entera", "1 vaso (250 ml)", 160, 8], ["Queso en fetas", "1 feta (20 g)", 65, 4.5], ["Queso magro light", "1 feta (20 g)", 50, 4], ["Muzzarella", "1 porción (30 g)", 90, 6], ["Ricota", "2 cdas (50 g)", 85, 6], ["Pan integral en rebanadas", "1 rebanada (35 g)", 90, 3.5], ["Pan francés", "1 unidad (60 g)", 165, 5], ["Galletitas de agua", "4 unidades", 90, 2], ["Arroz integral cocido", "1 puño (150 g)", 165, 3.5], ["Arroz blanco cocido", "1 puño (150 g)", 195, 4], ["Fideos cocidos", "1 puño (150 g)", 210, 7], ["Papa hervida o al horno", "1 mediana (150 g)", 130, 3], ["Boniato", "1 mediano (150 g)", 130, 2], ["Mandioca cocida", "1 porción (150 g)", 240, 2], ["Polenta cocida", "1 taza (200 g)", 160, 3], ["Avena", "3 cdas (30 g)", 115, 4], ["Lentejas cocidas", "1 puño (150 g)", 175, 13], ["Porotos cocidos", "1 puño (150 g)", 170, 11], ["Quinoa cocida", "1 puño (150 g)", 180, 6.5], ["Ensalada verde", "1 plato", 25, 2], ["Ensalada rusa", "1 taza (200 g)", 290, 4], ["Tomate", "1 unidad", 25, 1], ["Pepino", "1 unidad", 20, 1], ["Zapallo o calabaza", "1 taza (150 g)", 70, 2], ["Verduras salteadas", "1 taza", 60, 2], ["Naranja", "1 grande", 85, 1.5], ["Manzana", "1 mediana", 95, 0.5], ["Banana", "1 mediana", 105, 1.3], ["Pera", "1 mediana", 100, 0.6], ["Frutillas", "1 taza", 50, 1], ["Pasas de uva", "1 puño (30 g)", 90, 1], ["Aceite de oliva", "1 cucharada", 120, 0], ["Mayonesa", "1 cucharada", 95, 0], ["Manteca", "1 cucharada", 100, 0], ["Palta", "½ unidad", 160, 2], ["Frutos secos (nuez, almendra)", "1 puño (30 g)", 190, 6], ["Maní", "1 puño (25 g)", 145, 6.5], ["Aceitunas", "10 unidades", 60, 0.5], ["Batido de proteína con leche", "1 scoop + 250 ml", 280, 32], ["Proteína en polvo", "1 scoop (30 g)", 120, 24], ["Licuado verde", "1 vaso", 70, 2], ["Gelatina light", "1 porción", 10, 1], ["Pizza de muzzarella", "1 porción grande", 285, 12], ["Dulce de leche", "1 cucharada", 65, 1], ["Chocolate", "1 barrita (30 g)", 160, 2], ["Helado", "1 bocha", 140, 2.5], ["Cerveza", "1 vaso (330 ml)", 140, 1], ["Vino", "1 copa (150 ml)", 125, 0], ["Refresco común", "1 vaso (250 ml)", 105, 0], ["Refresco light o agua saborizada", "1 vaso", 2, 0]];
+const ALIMENTOS_DEF=[["Carne vacuna magra asada", "1 palma (150 g)", 300, 45], ["Asado de tira", "1 porción (150 g)", 420, 32], ["Chorizo", "1 unidad (80 g)", 280, 12], ["Morcilla", "1 unidad (80 g)", 300, 10], ["Pechuga de pollo", "1 palma (150 g)", 250, 46], ["Muslo de pollo con piel", "1 unidad (120 g)", 250, 24], ["Cerdo magro (carré)", "1 palma (150 g)", 270, 42], ["Pescado blanco (merluza)", "1 palma (150 g)", 150, 30], ["Atún al agua", "1 lata escurrida (80 g)", 90, 20], ["Huevo", "1 unidad", 78, 6.5], ["Milanesa de carne frita", "1 unidad (120 g)", 330, 22], ["Jamón", "2 fetas (40 g)", 50, 7], ["Yogur descremado sin azúcar", "1 pote (200 g)", 70, 9], ["Leche descremada", "1 vaso (250 ml)", 85, 8], ["Leche entera", "1 vaso (250 ml)", 160, 8], ["Queso en fetas", "1 feta (20 g)", 65, 4.5], ["Queso magro light", "1 feta (20 g)", 50, 4], ["Muzzarella", "1 porción (30 g)", 90, 6], ["Ricota", "2 cdas (50 g)", 85, 6], ["Pan integral en rebanadas", "1 rebanada (35 g)", 90, 3.5], ["Pan francés", "1 unidad (60 g)", 165, 5], ["Galletitas de agua", "1 unidad", 22, 0.5], ["Arroz integral cocido", "1 puño (150 g)", 165, 3.5], ["Arroz blanco cocido", "1 puño (150 g)", 195, 4], ["Fideos cocidos", "1 puño (150 g)", 210, 7], ["Papa hervida o al horno", "1 mediana (150 g)", 130, 3], ["Boniato", "1 mediano (150 g)", 130, 2], ["Mandioca cocida", "1 porción (150 g)", 240, 2], ["Polenta cocida", "1 taza (200 g)", 160, 3], ["Avena", "3 cdas (30 g)", 115, 4], ["Lentejas cocidas", "1 puño (150 g)", 175, 13], ["Porotos cocidos", "1 puño (150 g)", 170, 11], ["Quinoa cocida", "1 puño (150 g)", 180, 6.5], ["Ensalada verde", "1 plato", 25, 2], ["Ensalada rusa", "1 taza (200 g)", 290, 4], ["Tomate", "1 unidad", 25, 1], ["Pepino", "1 unidad", 20, 1], ["Zapallo o calabaza", "1 taza (150 g)", 70, 2], ["Verduras salteadas", "1 taza", 60, 2], ["Naranja", "1 grande", 85, 1.5], ["Manzana", "1 mediana", 95, 0.5], ["Banana", "1 mediana", 105, 1.3], ["Pera", "1 mediana", 100, 0.6], ["Frutillas", "1 taza", 50, 1], ["Pasas de uva", "1 puño (30 g)", 90, 1], ["Aceite de oliva", "1 cucharada", 120, 0], ["Mayonesa", "1 cucharada", 95, 0], ["Manteca", "1 cucharada", 100, 0], ["Palta", "½ unidad", 160, 2], ["Frutos secos (nuez, almendra)", "1 puño (30 g)", 190, 6], ["Maní", "1 puño (25 g)", 145, 6.5], ["Aceitunas", "1 unidad", 6, 0.05], ["Batido de proteína con leche", "1 scoop + 250 ml", 280, 32], ["Proteína en polvo", "1 scoop (30 g)", 120, 24], ["Licuado verde", "1 vaso", 70, 2], ["Gelatina light", "1 porción", 10, 1], ["Pizza de muzzarella", "1 porción grande", 285, 12], ["Dulce de leche", "1 cucharada", 65, 1], ["Chocolate", "1 barrita (30 g)", 160, 2], ["Helado", "1 bocha", 140, 2.5], ["Cerveza", "1 vaso (330 ml)", 140, 1], ["Vino", "1 copa (150 ml)", 125, 0], ["Refresco común", "1 vaso (250 ml)", 105, 0], ["Refresco light o agua saborizada", "1 vaso", 2, 0]];
 const EVITAR_DEF=[["Lácteos", "Leche común", "En el batido usá deslactosada o agua", "x"], ["Lácteos", "Yogur común", "Cambialo por deslactosado", "x"], ["Lácteos", "Queso untable y ricota", "", "x"], ["Lácteos", "Muzzarella y quesos blandos", "", "x"], ["Lácteos", "Dulce de leche, flan y postres de leche", "", "x"], ["Lácteos", "Helado de crema", "", "x"], ["Endulzantes", "Stevia pura de tienda natural", "Probada: no tiene relleno, no hincha", "ok"], ["Lácteos", "Queso en fetas tipo sándwich", "Queso duro: casi no tiene lactosa", "ok"], ["Lácteos", "Leche y yogur deslactosados", "", "ok"], ["Bebidas", "Café solo, té y mate", "", "ok"], ["Proteínas", "Carne, pollo, cerdo y pescado", "", "ok"], ["Proteínas", "Huevos", "", "ok"], ["Almidones", "Arroz, papa, boniato y mandioca", "", "ok"], ["Verduras", "Tomate, pepino, lechuga, zapallito y zanahoria", "", "ok"], ["Frutas", "Naranja, mandarina, frutilla y banana", "", "ok"], ["Grasas", "Aceite de oliva, palta y aceitunas", "", "ok"], ["Verduras", "Cebolla", "Sale en las semanas 3 y 4", "?"], ["Verduras", "Ajo", "Misma familia que la cebolla", "?"], ["Frutas", "Manzana verde del licuado", "Sale en las semanas 3 y 4", "?"], ["Frutas", "Pera", "Sale en las semanas 3 y 4", "?"], ["Frutas", "Pasas de uva", "Sale en las semanas 3 y 4", "?"], ["Legumbres", "Lentejas", "Sale en las semanas 3 y 4", "?"], ["Legumbres", "Garbanzos y porotos", "Misma familia que las lentejas", "?"], ["Verduras", "Repollo, coliflor y brócoli", "Misma familia", "?"], ["Panificados", "Pan blanco y facturas", "Mucha miga y levadura", "?"], ["Bebidas", "Cerveza y refrescos con gas", "El gas infla por sí solo", "?"]];
 const ETIQ_DEF={"t": "Mirá siempre la etiqueta", "x": "Lo que más hincha no está en la lista de arriba: está escrito chico en productos que parecen sanos. Si leés alguno de estos, dejalo en la góndola.", "terminos": ["sorbitol", "maltitol", "xilitol", "eritritol", "isomalt", "manitol", "lactitol", "jarabe de maíz de alta fructosa", "inulina", "polidextrosa"], "donde": ["Chicles y caramelos sin azúcar", "Mermelada y dulces light", "Refrescos dietéticos y aguas saborizadas", "Yogur 0% con edulcorante", "Barritas y galletitas de proteína", "Helados y postres sin azúcar"]};
 let EVITAR=EVITAR_DEF, ETIQ=ETIQ_DEF;
@@ -1084,19 +1135,50 @@ $("#comidas-hoy").onclick=e=>{
   if(ms){abrirHoja(+ms.dataset.mas);}
 };
 const gramosDe=m=>{const r=/(\d+(?:[.,]\d+)?)\s*(g|ml)\b/i.exec(m||"");return r?[parseFloat(r[1].replace(",",".")),r[2]]:null;};
+// --- contar en unidades de verdad (4 galletitas, 2 fetas) y no en porciones ---
+const FRAC={"½":0.5,"¼":0.25,"¾":0.75};
+const SING={unidades:"unidad",fetas:"feta",rebanadas:"rebanada",cdas:"cda",cditas:"cdita",
+  cucharadas:"cucharada",cucharaditas:"cucharadita",vasos:"vaso",tazas:"taza",puños:"puño",
+  porciones:"porción",bochas:"bocha",latas:"lata",copas:"copa",potes:"pote",palmas:"palma",
+  barritas:"barrita",platos:"plato",galletitas:"galletita",scoops:"scoop",medianas:"mediana",
+  medianos:"mediano",grandes:"grande",chicas:"chica",chicos:"chico",enteras:"entera",enteros:"entero"};
+const PLUR={}; for(const k in SING)PLUR[SING[k]]=k;
+const unidadDe=m=>{
+  const r=/^\s*(\d+(?:[.,]\d+)?|½|¼|¾)\s*([a-záéíóúüñ]+)/i.exec(m||"");
+  if(!r)return null;
+  const v=(FRAC[r[1]]!==undefined)?FRAC[r[1]]:parseFloat(r[1].replace(",","."));
+  const pal=r[2].toLowerCase();
+  if(!(v>0)||/^(g|mg|kg|ml|l|cc|lt|kcal)$/.test(pal))return null;
+  return [v,pal];
+};
+function cantTxt(n,pal){
+  const uno=Math.abs(n-1)<0.001;
+  const nom=uno?(SING[pal]||pal):(PLUR[pal]||(/s$/.test(pal)?pal:pal+"s"));
+  let num;
+  if(Math.abs(n-0.5)<0.001)return "½ "+(SING[pal]||pal);
+  if(Math.abs(n-0.25)<0.001)return "¼ "+(SING[pal]||pal);
+  num=(Math.round(n*100)/100).toString().replace(".",",");
+  return num+" "+nom;
+}
 function medidaAjustada(x){
   const q=x.q||1; if(Math.abs(q-1)<0.01)return x.m;
-  const g=gramosDe(x.m);
+  const u=unidadDe(x.m), g=gramosDe(x.m);
+  if(u)return cantTxt(u[0]*q,u[1])+(g?" ("+Math.round(g[0]*q)+" "+g[1]+")":"");
   const nq=(Math.round(q*100)/100).toString().replace(".",",");
   return g ? x.m+" → "+Math.round(g[0]*q)+" "+g[1] : x.m+" ×"+nq;
 }
 function hojaCantidad(i,j){
   const d=dia(), x=d.items[i][j]; if(!x)return;
-  let q=x.q||1; const g=gramosDe(x.m);
+  const g=gramosDe(x.m), u=unidadDe(x.m);
+  let q=x.q||1, modoG=false;
+  let nu=u?Math.max(1,Math.round(u[0]*q*100)/100):0;
+  if(u)q=nu/u[0];
   const w=document.createElement("div"); w.className="hoja";
   w.innerHTML='<div class="pan" style="max-height:none">'+
     '<div style="font-weight:800;font-size:18px;padding:4px 2px 2px">'+esc(x.n)+'</div>'+
-    '<p class="resu" style="margin:0 0 10px">Porción de referencia: '+esc(x.m)+'</p>'+
+    '<p class="resu" style="margin:0 0 10px">'+
+      (u?'¿Cuántas te comiste? La referencia del plan es '+esc(x.m)+'.'
+        :'Porción de referencia: '+esc(x.m))+'</p>'+
     '<div class="cant"><button data-m>−</button><div class="v"><span id="q-v"></span><small id="q-s"></small></div><button data-p>+</button></div>'+
     (g?'<label style="font-size:13.5px;color:var(--muted)">O poné los '+(g[1]==="g"?"gramos":"mililitros")+' reales<br>'+
         '<input id="q-g" type="number" inputmode="decimal" step="1" placeholder="'+g[0]+'" style="width:100%;margin-top:4px"></label>':'')+
@@ -1105,17 +1187,27 @@ function hojaCantidad(i,j){
   montarHoja(w);
   const vv=w.querySelector("#q-v"), vs=w.querySelector("#q-s"), gi=w.querySelector("#q-g");
   function pinta(){
-    vv.textContent=g?Math.round(g[0]*q)+" "+g[1]:"×"+(Math.round(q*100)/100).toString().replace(".",",");
-    vs.textContent=Math.round(x.k*q)+" kcal · "+Math.round(x.p*q)+" g de proteína";
+    if(u&&!modoG)      vv.textContent=cantTxt(nu,u[1]);
+    else if(g)         vv.textContent=Math.round(g[0]*q)+" "+g[1];
+    else               vv.textContent="×"+(Math.round(q*100)/100).toString().replace(".",",");
+    let t=Math.round(x.k*q)+" kcal · "+unDec(x.p*q)+" g de proteína";
+    if(u&&g&&!modoG)t=Math.round(g[0]*q)+" "+g[1]+" · "+t;
+    vs.textContent=t;
   }
   pinta();
   w.onclick=ev=>{
     if(ev.target===w||ev.target.closest("[data-no]")){cerrarHoja(w);return;}
-    if(ev.target.closest("[data-m]")){q=Math.max(0.25,Math.round((q-0.25)*100)/100);if(gi)gi.value="";pinta();return;}
-    if(ev.target.closest("[data-p]")){q=Math.round((q+0.25)*100)/100;if(gi)gi.value="";pinta();return;}
+    const m=ev.target.closest("[data-m]"), p=ev.target.closest("[data-p]");
+    if(m||p){
+      const d2=m?-1:1;
+      if(u){const paso=(nu<=1&&m)?0.5:1; nu=Math.max(0.5,Math.round((nu+d2*paso)*100)/100); q=nu/u[0];}
+      else {q=Math.max(0.25,Math.round((q+d2*0.25)*100)/100);}
+      modoG=false; if(gi)gi.value=""; pinta(); return;
+    }
     if(ev.target.closest("[data-si]")){x.q=q;guardar();pintarComidasHoy();cerrarHoja(w);}
   };
-  if(gi)gi.oninput=()=>{const v=parseFloat(gi.value);if(v>0){q=Math.round(v/g[0]*100)/100;pinta();}};
+  if(gi)gi.oninput=()=>{const v=parseFloat(gi.value);
+    if(v>0){q=Math.round(v/g[0]*1000)/1000;modoG=true;if(u)nu=Math.round(u[0]*q*100)/100;pinta();}};
 }
 function hojaHora(i){
   const d=dia(), c=COMIDAS[i], actual=(d.hora&&d.hora[i])||c.h;
@@ -1356,8 +1448,81 @@ $("#b-peso").onclick=()=>{
   $("#p-kg").value=""; $("#p-cm").value=""; guardar(); pintarPeso();
 };
 const aj=(id,k,num)=>{const el=$(id);el.value=S[k];el.onchange=()=>{S[k]=num?(+el.value||DEF[k]):el.value;guardar();pintar();pintarListaComidas();};};
+const dosD=v=>(v<10?"0":"")+v;
+function selloFecha(){const d=new Date();return d.getFullYear()+"-"+dosD(d.getMonth()+1)+"-"+dosD(d.getDate());}
+// Dentro del artefacto de Claude la descarga va por su propia API; en GitHub
+// Pages y en el celular, por el método normal del navegador.
+let DESCARGA=null;
+try{ if(window.claude&&claude.use)claude.use("downloads").then(d=>{DESCARGA=d;}).catch(()=>{}); }catch(e){}
+async function bajarArchivo(nombre,texto,tipo){
+  if(DESCARGA&&DESCARGA.save){
+    try{ await DESCARGA.save({filename:nombre,data:texto}); return true; }catch(e){}
+  }
+  try{
+    const b=new Blob([texto],{type:(tipo||"application/json")+";charset=utf-8"});
+    const u=URL.createObjectURL(b), a=document.createElement("a");
+    a.href=u; a.download=nombre; a.style.display="none";
+    document.body.appendChild(a); a.click();
+    setTimeout(()=>{try{URL.revokeObjectURL(u);a.remove();}catch(e){}},2000);
+    return true;
+  }catch(e){return false;}
+}
+function respaldoCompleto(){
+  const datos={};
+  (PERF.lista||[]).forEach(p=>{try{const r=localStorage.getItem(p.k); if(r)datos[p.k]=JSON.parse(r);}catch(e){}});
+  datos[KEY]=S;
+  return {app:"mi-plan-ayuno",v:1,fecha:new Date().toISOString(),perfiles:PERF,datos:datos};
+}
+function aplicarRespaldo(txt){
+  const o=JSON.parse(txt);
+  if(o&&o.app==="mi-plan-ayuno"&&o.datos&&typeof o.datos==="object"){
+    let cuantos=0;
+    Object.keys(o.datos).forEach(k=>{
+      if(/^mm16x8v1/.test(k)){localStorage.setItem(k,JSON.stringify(o.datos[k]));cuantos++;}});
+    if(!cuantos)throw new Error("vacio");
+    if(o.perfiles&&o.perfiles.lista&&o.perfiles.lista.length)localStorage.setItem(KPERF,JSON.stringify(o.perfiles));
+    return cuantos;
+  }
+  if(o&&typeof o==="object"&&(o.dias||o.pesos)){localStorage.setItem(KEY,JSON.stringify(o));return 1;}
+  throw new Error("formato");
+}
+function contarRespaldo(o){
+  let dias=0,pesos=0;
+  const ds=(o&&o.app==="mi-plan-ayuno")?Object.keys(o.datos).map(k=>o.datos[k]):[o];
+  ds.forEach(x=>{if(x&&x.dias)dias+=Object.keys(x.dias).length; if(x&&x.pesos)pesos+=x.pesos.length;});
+  return [ds.length,dias,pesos];
+}
+$("#b-bajar").onclick=async()=>{
+  $("#aviso").textContent="Preparando el archivo…";
+  const ok=await bajarArchivo("mi-plan-"+selloFecha()+".json",JSON.stringify(respaldoCompleto()));
+  $("#aviso").textContent = ok
+    ? "Respaldo bajado a la carpeta de Descargas: mi-plan-"+selloFecha()+".json"
+    : "Este navegador no deja bajar archivos. Usá Copiar al portapapeles.";
+};
+$("#b-subir").onclick=()=>$("#f-resp").click();
+$("#f-resp").onchange=e=>{
+  const f=e.target.files&&e.target.files[0]; e.target.value="";
+  if(!f)return;
+  const fr=new FileReader();
+  fr.onerror=()=>{$("#aviso").textContent="No se pudo leer ese archivo.";};
+  fr.onload=()=>{
+    let o; try{o=JSON.parse(fr.result);}catch(err){$("#aviso").textContent="Ese archivo no es un respaldo de la app.";return;}
+    let c; try{c=contarRespaldo(o);}catch(err){c=[1,0,0];}
+    const fecha=(o&&o.fecha)?new Date(o.fecha).toLocaleDateString("es-UY"):"sin fecha";
+    hojaSimple("Restaurar el respaldo",
+      '<p style="margin:0;font-size:15.5px">Archivo del <b>'+esc(fecha)+'</b>: '+c[0]+
+      (c[0]===1?" persona":" personas")+', '+c[1]+(c[1]===1?" día":" días")+' y '+c[2]+
+      (c[2]===1?" pesada":" pesadas")+'.</p>'+
+      '<p class="resu" style="margin:9px 0 0">Esto reemplaza lo que haya ahora en este teléfono. No se puede deshacer.</p>',
+      ()=>{
+        try{ aplicarRespaldo(fr.result); location.reload(); }
+        catch(err){ $("#aviso").textContent="Ese archivo no es un respaldo de la app."; }
+      },"Restaurar",true);
+  };
+  fr.readAsText(f);
+};
 $("#b-copiar").onclick=async()=>{
-  try{await navigator.clipboard.writeText(JSON.stringify(S));$("#aviso").textContent="Respaldo copiado. Pegalo en un mail o nota para guardarlo.";}
+  try{await navigator.clipboard.writeText(JSON.stringify(respaldoCompleto()));$("#aviso").textContent="Respaldo copiado. Pegalo en un mail o nota para guardarlo.";}
   catch(e){$("#aviso").textContent="No se pudo copiar en este navegador.";}
 };
 function pintarPersonas(){
@@ -1457,7 +1622,10 @@ $("#b-pegar").onclick=()=>{
   i.style.cssText="position:fixed;inset:auto 14px 110px 14px;height:110px;z-index:99;font:14px monospace;padding:8px;border-radius:10px;border:2px solid var(--teal)";
   i.placeholder="Pegá acá el respaldo y tocá fuera";
   document.body.appendChild(i); i.focus();
-  i.onblur=()=>{try{if(i.value.trim()){S=Object.assign(fresco(),JSON.parse(i.value));guardar();pintar();pintarListaComidas();$("#aviso").textContent="Respaldo restaurado.";}}catch(e){$("#aviso").textContent="Ese texto no es un respaldo válido.";}i.remove();};
+  i.onblur=()=>{const t=i.value.trim();i.remove();
+    if(!t)return;
+    try{aplicarRespaldo(t);location.reload();}
+    catch(e){$("#aviso").textContent="Ese texto no es un respaldo válido.";}};
 };
 
 const primeraVez = !localStorage.getItem(KEY);
@@ -1489,6 +1657,121 @@ $("#fila-abre").classList.toggle("hide",(S.tipo||"16:8")!=="libre");
 $("#s-plan").onchange=()=>{usarPlan($("#s-plan").value);pintarComidasHoy();pintarListaComidas();};aj("#s-agua","meta",true);aj("#s-botella","botella",true);aj("#s-kcal","kcal",true);aj("#s-prot","prot",true);aj("#s-inicio","inicio");
 $("#c-bienv").classList.toggle("hide",!(primeraVez&&!S.visto));
 pintarPlanes(); pintarPersonas(); pintarMods(); pintar(); pintarListaComidas(); sincroEdit(); guardar();
+// ====== IMPRIMIR / GUARDAR EN PDF ======
+const num1=v=>(Math.round(v*10)/10).toString().replace(".",",");
+const fFecha=k=>{try{return dFecha(k).toLocaleDateString("es-UY",{day:"2-digit",month:"2-digit",year:"numeric"});}catch(e){return k;}};
+function kpDe(d){
+  let k=0,p=0;
+  Object.keys(d.items||{}).forEach(j=>(d.items[j]||[]).forEach(x=>{if(x.ck){k+=x.k*(x.q||1);p+=x.p*(x.q||1);}}));
+  if(((S.mods||{}).batido!==false)&&d.batido){const b=refBatido();k+=b[0];p+=b[1];}
+  return [k,p];
+}
+function impCab(tit){
+  return '<div class="imp-cab"><h1>'+esc(tit)+'</h1><p>'+esc(nombrePerf())+' · '+
+    new Date().toLocaleDateString("es-UY",{day:"numeric",month:"long",year:"numeric"})+'</p></div>';
+}
+function impMenu(){
+  const p=PLANES.find(x=>x.id===S.plan)||PLANES[0]||{};
+  let h=impCab("Menú del plan");
+  if(p.nombre)h+='<p class="imp-r">'+esc(p.nombre)+'</p>';
+  (COMIDAS||[]).forEach(c=>{
+    h+='<h2>'+esc(c.n)+(c.h?' · '+esc(c.h):'')+'</h2>';
+    if(c.r)h+='<p class="imp-r">'+esc(c.r)+'</p>';
+    (c.o||[]).forEach(o=>{
+      const et=o[0], items=o[1]||[];
+      if(!items.length)return;
+      const titop=(et==="—"||et==="✓"||!et)?"":"Opción "+et;
+      let k=0,pr=0; let fl="";
+      items.forEach(it=>{k+=it[2];pr+=it[3];
+        fl+='<tr><td>'+esc(it[0])+'</td><td class="imp-m">'+esc(it[1])+'</td><td class="imp-n">'+Math.round(it[2])+'</td><td class="imp-n">'+unDec(it[3])+'</td></tr>';});
+      h+='<table><thead><tr><th colspan="2">'+esc(titop)+'</th><th class="imp-n">kcal</th><th class="imp-n">prot</th></tr></thead><tbody>'+fl+
+         '<tr class="imp-tot"><td colspan="2">Total</td><td class="imp-n">'+Math.round(k)+'</td><td class="imp-n">'+unDec(pr)+'</td></tr></tbody></table>';
+    });
+  });
+  return h;
+}
+function impEvitar(){
+  let h=impCab("Qué evitar y qué comprar");
+  const todos=evLista();
+  EV_BLOQ.forEach(bl=>{
+    const cl=bl[0], est=cl==="q"?"?":cl;
+    const its=todos.filter(it=>evEst(it)===est);
+    h+='<h2>'+esc(bl[1])+'</h2><p class="imp-r">'+esc(bl[2])+'</p>';
+    if(!its.length){h+='<p class="imp-r">Nada por ahora.</p>';return;}
+    h+='<table><tbody>';
+    its.forEach(it=>h+='<tr><td>'+esc(it[1])+'</td><td class="imp-m">'+esc([it[0],it[2]].filter(Boolean).join(" · "))+'</td></tr>');
+    h+='</tbody></table>';
+  });
+  const e=ETIQ||{};
+  if(e.t){
+    h+='<h2>'+esc(e.t)+'</h2><p class="imp-r">'+esc(e.x||"")+'</p>';
+    h+='<p class="imp-pal"><b>'+(e.terminos||[]).map(esc).join(" · ")+'</b></p>';
+    h+='<ul>'+(e.donde||[]).map(t=>'<li>'+esc(t)+'</li>').join("")+'</ul>';
+  }
+  return h;
+}
+function impReporte(){
+  let h=impCab("Lo que llevo hecho");
+  const ks=Object.keys(S.dias||{}).sort();
+  const act=ks.filter(k=>{const d=S.dias[k]||{};return kpDe(d)[0]>0||(d.agua||0)>0||d.entreno;});
+  let sk=0,sp=0,sa=0,ent=0,nk=0;
+  act.forEach(k=>{const d=S.dias[k], kp=kpDe(d);
+    if(kp[0]>0){sk+=kp[0];sp+=kp[1];nk++;}
+    sa+=d.agua||0; if(d.entreno)ent++;});
+  const fila=(a,b)=>'<tr><td>'+a+'</td><td class="imp-n">'+b+'</td></tr>';
+  h+='<table class="imp-kv"><tbody>';
+  if(S.inicio)h+=fila("Empecé el plan",fFecha(S.inicio));
+  else if(act.length)h+=fila("Primer día registrado",fFecha(act[0]));
+  h+=fila("Días registrados",act.length);
+  h+=fila("Días que entrené",ent);
+  if(nk)h+=fila("Promedio por día",Math.round(sk/nk)+" kcal · "+unDec(sp/nk)+" g de proteína");
+  if(act.length)h+=fila("Promedio de agua",Math.round(sa/act.length)+" ml por día");
+  if(S.kcal>0)h+=fila("Mi meta",S.kcal+" kcal · "+S.prot+" g de proteína");
+  h+='</tbody></table>';
+  const ps=(S.pesos||[]).slice().sort((a,b)=>a.f<b.f?-1:1);
+  if(ps.length){
+    const pr=ps[0], ul=ps[ps.length-1];
+    const linea=x=>fFecha(x.f)+" · "+num1(x.kg)+" kg"+(x.cm?" · "+num1(x.cm)+" cm de cintura":"");
+    h+='<h2>Peso y cintura</h2><table class="imp-kv"><tbody>';
+    h+=fila("Primera pesada",linea(pr));
+    if(ps.length>1){
+      h+=fila("Última pesada",linea(ul));
+      const dk=ul.kg-pr.kg;
+      let dif=(dk>0?"+":"")+num1(dk)+" kg";
+      if(pr.cm&&ul.cm){const dc=ul.cm-pr.cm; dif+=" · "+(dc>0?"+":"")+num1(dc)+" cm";}
+      h+=fila("Diferencia",dif);
+    }
+    h+='</tbody></table>';
+    h+='<table><thead><tr><th>Fecha</th><th class="imp-n">Peso</th><th class="imp-n">Cintura</th></tr></thead><tbody>';
+    ps.slice(-16).forEach(x=>h+='<tr><td>'+fFecha(x.f)+'</td><td class="imp-n">'+num1(x.kg)+' kg</td><td class="imp-n">'+(x.cm?num1(x.cm)+" cm":"—")+'</td></tr>');
+    h+='</tbody></table>';
+  }
+  if(act.length){
+    h+='<h2>Últimos días</h2><table><thead><tr><th>Día</th><th class="imp-n">kcal</th><th class="imp-n">Prot</th><th class="imp-n">Agua</th><th class="imp-n">Entrené</th></tr></thead><tbody>';
+    act.slice(-21).reverse().forEach(k=>{const d=S.dias[k], kp=kpDe(d);
+      h+='<tr><td>'+fFecha(k)+'</td><td class="imp-n">'+Math.round(kp[0])+'</td><td class="imp-n">'+unDec(kp[1])+' g</td><td class="imp-n">'+(d.agua||0)+' ml</td><td class="imp-n">'+(d.entreno?"sí":"—")+'</td></tr>';});
+    h+='</tbody></table>';
+  }
+  if(!act.length&&!ps.length)h+='<p class="imp-r">Todavía no hay nada registrado.</p>';
+  return h;
+}
+function imprimir(que){
+  const c=$("#impresion"); if(!c)return;
+  const partes=[];
+  try{
+    if(que==="menu"||que==="todo")partes.push(impMenu());
+    if(que==="evitar"||que==="todo")partes.push(impEvitar());
+    if(que==="reporte"||que==="todo")partes.push(impReporte());
+  }catch(e){console.error("armando la hoja",e);}
+  if(!partes.length)return;
+  c.innerHTML=partes.map(x=>'<section class="imp-pg">'+x+'</section>').join("");
+  setTimeout(()=>{try{window.print();}catch(e){}},80);
+}
+[["#b-imp-menu","menu"],["#b-imp-evitar","evitar"],["#b-imp-rep","reporte"],["#b-imp-todo","todo"],
+ ["#b-imp-menu2","menu"],["#b-imp-evitar2","evitar"]].forEach(a=>{
+  const el=$(a[0]); if(el)el.onclick=()=>imprimir(a[1]);
+});
+
 setInterval(()=>{try{pintarEstado();pintarEtapas();}catch(e){}},30000);
 
 // El plan vive en datos.json, al lado de este archivo. Si no se puede leer
