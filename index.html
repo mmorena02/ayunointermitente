@@ -643,27 +643,54 @@ function semilla(i,op){
   d.items[i]=base.concat(extras);
 }
 const REPARTO=[0.25,0.35,0.30];   // comida 1, 2 y 3; el resto queda para el batido
-function refComida(i){
-  const c=COMIDAS[i], d=dia(), op=d.com[i];
-  const items=((c.o.find(x=>x[0]===op)||c.o[0]||["",[]])[1])||[];
-  const r=items.reduce((a,x)=>[a[0]+x[2],a[1]+x[3]],[0,0]);
+function refBase(i){
+  const r=refPlan(i);
   if(r[0]>0)return r;
-  // Sin plan de comidas (plan Libre): se reparte la meta del día.
-  const f=REPARTO[i]||0.3;
+  const f=REPARTO[i]||0.3;   // plan Libre: se reparte la meta del día
   return [ (S.kcal>0? S.kcal*f : 0), (S.prot>0? S.prot*f : 0) ];
+}
+// Lo que conviene comer en esta comida teniendo en cuenta lo que ya comiste hoy.
+function refComida(i){
+  const base=refBase(i), d=dia();
+  if(!(S.kcal>0))return base;
+  const comida=j=>(d.items[j]||[]).some(x=>x.ck);
+  if(comida(i))return base;                       // ya comida: se compara contra el plan
+  const pend=[0,1,2].filter(j=>!comida(j));
+  if(!pend.length)return base;
+  let gastado=0;
+  [0,1,2].forEach(j=>{ if(comida(j))
+    gastado+=(d.items[j]||[]).reduce((a,x)=>a+x.k*(x.q||1),0); });
+  const b=batidoDia()[0] || (((S.mods||{}).batido!==false)? refBatido()[0] : 0);
+  const restante=S.kcal-gastado-b;
+  const suma=pend.reduce((a,j)=>a+refBase(j)[0],0)||1;
+  const dado=restante*(base[0]/suma);
+  return [ Math.max(base[0]*0.4, dado), base[1] ];
+}
+function restanteDia(){
+  const d=dia();
+  if(!(S.kcal>0))return null;
+  return Math.round(S.kcal-armadoDia()[0]);
 }
 function armado(i){
   return (dia().items[i]||[]).reduce((a,x)=>[a[0]+x.k*(x.q||1),a[1]+x.p*(x.q||1)],[0,0]);
 }
+const refPlan=i=>{const c=COMIDAS[i],d=dia();
+  const it=((c.o.find(x=>x[0]===d.com[i])||c.o[0]||["",[]])[1])||[];
+  return it.reduce((a,x)=>[a[0]+x[2],a[1]+x[3]],[0,0]);};
+const refBatido=()=>{const c=COMIDAS.find(x=>x.n==="BATIDO");
+  return c?(c.o[0][1]||[]).reduce((a,x)=>[a[0]+x[2],a[1]+x[3]],[0,0]):[0,0];};
+function batidoDia(){
+  const d=dia(); return (((S.mods||{}).batido!==false)&&d.batido)?refBatido():[0,0];
+}
 function armadoDia(){
   const d=dia(); let k=0,p=0;
   Object.values(d.items||{}).forEach(a=>(a||[]).forEach(x=>{k+=x.k*(x.q||1);p+=x.p*(x.q||1);}));
-  return [k,p];
+  const b=batidoDia(); return [k+b[0],p+b[1]];
 }
 function totalDia(){
   const d=dia(); let k=0,p=0;
   Object.values(d.items||{}).forEach(arr=>(arr||[]).forEach(x=>{if(x.ck){k+=x.k*(x.q||1);p+=x.p*(x.q||1);}}));
-  return [Math.round(k),Math.round(p)];
+  const b=batidoDia(); return [Math.round(k+b[0]),Math.round(p+b[1])];
 }
 function pintarTotales(){
   const [k,p]=totalDia();
@@ -705,7 +732,9 @@ function pintarComidasHoy(){
     const items=d.items[i]||[];
     h+='<div class="detalle">';
     if(!sel&&!items.length)
-      h+='<p class="pista-op">Tocá <b>A</b>, <b>B</b> o <b>C</b> para traer lo sugerido. Después sacá con la × lo que no tengas y agregá lo que falte.</p>';
+      {h+='<p class="pista-op">Tocá <b>A</b>, <b>B</b> o <b>C</b> para traer lo sugerido. Después sacá con la × lo que no tengas y agregá lo que falte.</p>';
+       const [rk0]=refComida(i);
+       if(rk0>0)h+='<p class="resu" style="margin:6px 0 0">Te conviene llegar a unas <b>'+Math.round(rk0)+' kcal</b> acá.</p>';}
     {
       items.forEach((x,j)=>{
         h+='<div class="ti'+(x.ck?" on":"")+'"><button class="bx" data-tick="'+i+'_'+j+'">✓</button>'+
@@ -725,9 +754,11 @@ function pintarComidasHoy(){
                (resto===null?' Si no querés pasarte, sacá o achicá algo.'
                 : (resto>0?' Te quedan <b>'+resto+' kcal</b> para el resto del día.'
                          : ' Con esto ya te pasaste <b>'+Math.abs(resto)+' kcal</b> del día.'))+'</p>';}
-          else
+          else{
+            const ya=(items||[]).some(x=>x.ck);
             h+='<p class="resu" style="margin:8px 0 0">Armada: '+Math.round(ak)+' kcal · '+unDec(ap)+
-               ' g de proteína. Previsto para esta comida: '+Math.round(rk)+' kcal.</p>';
+               ' g de proteína. '+(ya?'Previsto para esta comida: ':'Te conviene llegar a unas ')+
+               Math.round(rk)+' kcal.</p>';}
         }
         const faltan=items.filter(x=>!x.ck).length;
         if(faltan===items.length)
@@ -894,7 +925,9 @@ $("#b-cafe-mas").onclick=()=>{const d=dia();d.cafe=(d.cafe||0)+1;guardar();pinta
 $("#b-cafe-menos").onclick=()=>{const d=dia();d.cafe=Math.max(0,(d.cafe||0)-1);guardar();pintarCafe();};
 $("#b-agua-menos").onclick=()=>agua(-250);
 [["#k-creatina","creatina"],["#k-batido","batido"],["#k-entreno","entreno"]].forEach(([s,k])=>
-  $(s).onclick=()=>{const d=dia();d[k]=!d[k];guardar();pintarChecks();});
+  $(s).onclick=()=>{const d=dia();d[k]=!d[k];
+    if(k==="batido"&&d[k])marcarComido(-1);
+    guardar();pintarChecks();pintarComidasHoy();pintarEstado();pintarEtapas();});
 $("#comidas-hoy").onclick=e=>{
   const d=dia();
   const op=e.target.closest("button[data-o]");
@@ -1152,7 +1185,7 @@ function marcarComido(i){
   if(!esHoy())return;
   const d=dia(), ahora=new Date();
   let t=ahora;
-  const hr=d.hora&&d.hora[i];
+  const hr=(i>=0)&&d.hora&&d.hora[i];
   if(hr){const [hh,mm]=hr.split(":").map(Number);
     const c=new Date(ahora.getFullYear(),ahora.getMonth(),ahora.getDate(),hh,mm,0);
     if(c<=ahora)t=c;}
