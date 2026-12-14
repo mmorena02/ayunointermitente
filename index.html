@@ -150,7 +150,8 @@ header.top .fecha{font-size:14px;opacity:.78;text-transform:capitalize}
 </style>
 <h2 class="tit">AGUA</h2>
 <div class="card">
-  <div class="agua-n"><span id="agua-ml">0</span><small> / <span id="agua-meta">2800</span> ml</small></div>
+  <div class="agua-n"><span id="agua-ml">0</span><small> / <span id="agua-meta">2800</span> ml</small>
+    <span style="display:block;font-size:12.5px;color:var(--muted);font-weight:600" id="agua-vasos"></span></div>
   <div class="vasos" id="vasos"></div>
   <div class="btns">
     <button class="btn gris" id="b-agua-menos">−</button>
@@ -236,7 +237,9 @@ header.top .fecha{font-size:14px;opacity:.78;text-transform:capitalize}
 .cant .v{flex:1;text-align:center;font-size:26px;font-weight:800;font-variant-numeric:tabular-nums}
 .cant .v small{display:block;font-size:13px;font-weight:600;color:var(--muted);margin-top:2px}
 .ti .qt{font-size:12.5px;color:var(--teal);font-weight:700}
-.mas{width:100%;text-align:left;padding:12px 0 4px;color:var(--teal);font-weight:700;font-size:15px}
+.mas{width:100%;margin-top:9px;padding:12px;border-radius:12px;border:1.5px solid var(--teal);
+  color:var(--teal);font-weight:700;font-size:15px;background:var(--card)}
+.mas:active{opacity:.7}
 .pista-op{margin:2px 0 0;font-size:14px;color:var(--muted)}
 .aviso-com{margin:10px 0 0;padding:11px 13px;border-radius:11px;background:#FFF4E2;
   border-left:4px solid var(--orange);font-size:14.5px;color:#7A4A0C}
@@ -439,6 +442,49 @@ svg.graf{width:100%;height:120px;display:block;margin-top:6px}
 </div>
 </section>
 
+<!-- ====== EVITAR / COMPRAS ====== -->
+<section id="v-evitar" class="hide">
+<style>
+.ev-b{padding:14px 16px 6px}
+.ev-h{display:flex;align-items:baseline;gap:8px;padding-bottom:4px}
+.ev-h b{flex:1;font-size:13px;letter-spacing:1.3px}
+.ev-h span{font-size:13px;color:var(--muted);font-weight:700}
+.ev-b.x{border-color:#C0392B;background:rgba(192,57,43,.06)}
+.ev-b.x .ev-h b{color:#C0392B}
+.ev-b.ok{border-color:var(--ok);background:rgba(46,125,91,.06)}
+.ev-b.ok .ev-h b{color:var(--ok)}
+.ev-b.q{border-color:var(--orange);background:rgba(224,138,30,.07)}
+.ev-b.q .ev-h b{color:var(--orange)}
+.ev{display:flex;align-items:center;gap:7px;padding:9px 0;border-top:1px solid var(--line)}
+.ev .n{flex:1;font-size:15.5px;line-height:1.25;min-width:0}
+.ev .n small{display:block;color:var(--muted);font-size:12.5px;line-height:1.3;margin-top:1px}
+.ev .m{display:flex;gap:4px;flex:0 0 auto}
+.ev .m button{width:33px;height:33px;border-radius:10px;border:1.5px solid var(--line);
+  font-size:15px;font-weight:700;color:var(--muted);background:var(--card);line-height:1}
+.ev .m button.on{color:#fff;border-color:transparent}
+.ev .m button.bx.on{background:#C0392B}
+.ev .m button.bok.on{background:var(--ok)}
+.ev .m button.bq.on{background:var(--orange)}
+.ev .quitar{flex:0 0 22px;text-align:right;color:var(--muted);font-size:17px;background:none}
+.ev-vacio{font-size:14.5px;color:var(--muted);padding:4px 0 10px;border-top:1px solid var(--line);margin:0}
+.eti li{font-size:15px;margin:3px 0}
+.eti ul{margin:6px 0 0;padding-left:20px}
+.eti .pal{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 2px}
+.eti .pal span{background:var(--teal2);color:var(--teal);border-radius:7px;padding:4px 9px;font-size:14px;font-weight:700}
+</style>
+<h2 class="tit" style="margin-top:14px">QUÉ EVITAR Y QUÉ COMPRAR</h2>
+<p class="resu" style="margin:6px 0 2px">Para mirar antes de ir al super o antes de sentarte a comer. Tocá
+<b>⊘</b>, <b>✓</b> o <b>?</b> en cada alimento para moverlo de lista a medida que lo vayas probando.</p>
+<div id="ev-listas"></div>
+<div class="btns" style="margin-top:12px">
+  <button class="btn" id="b-ev-nuevo">+ Agregar alimento</button>
+</div>
+<div class="card eti" id="ev-etiqueta"></div>
+<p class="resu" style="margin:10px 0 0;text-align:center">
+  <button id="b-ev-reset" style="color:var(--muted);text-decoration:underline;font-size:14px">Volver a la lista sugerida</button>
+</p>
+</section>
+
 </main>
 
 <style>
@@ -450,6 +496,7 @@ nav.tabs button.on{color:var(--teal)}
 <nav class="tabs">
   <button data-v="hoy" class="on"><span class="i">●</span>Hoy</button>
   <button data-v="comidas"><span class="i">▦</span>Menú</button>
+  <button data-v="evitar"><span class="i">⊘</span>Evitar</button>
   <button data-v="peso"><span class="i">▲</span>Medidas</button>
   <button data-v="ajustes"><span class="i">⚙</span>Ajustes</button>
 </nav>
@@ -467,9 +514,12 @@ const ETAPAS=[
 ];
 const FASES_DEF=[{"t": "SEMANAS 1 Y 2 · SIN LACTOSA", "x": "El batido con agua o leche deslactosada. El yogur, deslactosado. El queso en fetas podés dejarlo. Todo lo demás igual."}, {"t": "SEMANAS 3 Y 4 · SIN FERMENTABLES", "x": "Si no cambió nada, volvé a la leche normal y sacá cinco: cebolla, manzana verde del licuado, pera, pasas de uva y lentejas."}, {"t": "A PARTIR DE LA SEMANA 5", "x": "Quedate con lo que te funcionó. Si ninguna de las dos pruebas cambió nada, eso lo mira un médico antes de seguir tocando la comida."}];
 const ALIMENTOS_DEF=[["Carne vacuna magra asada", "1 palma (150 g)", 300, 45], ["Asado de tira", "1 porción (150 g)", 420, 32], ["Chorizo", "1 unidad (80 g)", 280, 12], ["Morcilla", "1 unidad (80 g)", 300, 10], ["Pechuga de pollo", "1 palma (150 g)", 250, 46], ["Muslo de pollo con piel", "1 unidad (120 g)", 250, 24], ["Cerdo magro (carré)", "1 palma (150 g)", 270, 42], ["Pescado blanco (merluza)", "1 palma (150 g)", 150, 30], ["Atún al agua", "1 lata escurrida (80 g)", 90, 20], ["Huevo", "1 unidad", 78, 6.5], ["Milanesa de carne frita", "1 unidad (120 g)", 330, 22], ["Jamón", "2 fetas (40 g)", 50, 7], ["Yogur descremado sin azúcar", "1 pote (200 g)", 70, 9], ["Leche descremada", "1 vaso (250 ml)", 85, 8], ["Leche entera", "1 vaso (250 ml)", 160, 8], ["Queso en fetas", "1 feta (20 g)", 65, 4.5], ["Queso magro light", "1 feta (20 g)", 50, 4], ["Muzzarella", "1 porción (30 g)", 90, 6], ["Ricota", "2 cdas (50 g)", 85, 6], ["Pan integral en rebanadas", "1 rebanada (35 g)", 90, 3.5], ["Pan francés", "1 unidad (60 g)", 165, 5], ["Galletitas de agua", "4 unidades", 90, 2], ["Arroz integral cocido", "1 puño (150 g)", 165, 3.5], ["Arroz blanco cocido", "1 puño (150 g)", 195, 4], ["Fideos cocidos", "1 puño (150 g)", 210, 7], ["Papa hervida o al horno", "1 mediana (150 g)", 130, 3], ["Boniato", "1 mediano (150 g)", 130, 2], ["Mandioca cocida", "1 porción (150 g)", 240, 2], ["Polenta cocida", "1 taza (200 g)", 160, 3], ["Avena", "3 cdas (30 g)", 115, 4], ["Lentejas cocidas", "1 puño (150 g)", 175, 13], ["Porotos cocidos", "1 puño (150 g)", 170, 11], ["Quinoa cocida", "1 puño (150 g)", 180, 6.5], ["Ensalada verde", "1 plato", 25, 2], ["Ensalada rusa", "1 taza (200 g)", 290, 4], ["Tomate", "1 unidad", 25, 1], ["Pepino", "1 unidad", 20, 1], ["Zapallo o calabaza", "1 taza (150 g)", 70, 2], ["Verduras salteadas", "1 taza", 60, 2], ["Naranja", "1 grande", 85, 1.5], ["Manzana", "1 mediana", 95, 0.5], ["Banana", "1 mediana", 105, 1.3], ["Pera", "1 mediana", 100, 0.6], ["Frutillas", "1 taza", 50, 1], ["Pasas de uva", "1 puño (30 g)", 90, 1], ["Aceite de oliva", "1 cucharada", 120, 0], ["Mayonesa", "1 cucharada", 95, 0], ["Manteca", "1 cucharada", 100, 0], ["Palta", "½ unidad", 160, 2], ["Frutos secos (nuez, almendra)", "1 puño (30 g)", 190, 6], ["Maní", "1 puño (25 g)", 145, 6.5], ["Aceitunas", "10 unidades", 60, 0.5], ["Batido de proteína con leche", "1 scoop + 250 ml", 280, 32], ["Proteína en polvo", "1 scoop (30 g)", 120, 24], ["Licuado verde", "1 vaso", 70, 2], ["Gelatina light", "1 porción", 10, 1], ["Pizza de muzzarella", "1 porción grande", 285, 12], ["Dulce de leche", "1 cucharada", 65, 1], ["Chocolate", "1 barrita (30 g)", 160, 2], ["Helado", "1 bocha", 140, 2.5], ["Cerveza", "1 vaso (330 ml)", 140, 1], ["Vino", "1 copa (150 ml)", 125, 0], ["Refresco común", "1 vaso (250 ml)", 105, 0], ["Refresco light o agua saborizada", "1 vaso", 2, 0]];
+const EVITAR_DEF=[["Lácteos", "Leche común", "En el batido usá deslactosada o agua", "x"], ["Lácteos", "Yogur común", "Cambialo por deslactosado", "x"], ["Lácteos", "Queso untable y ricota", "", "x"], ["Lácteos", "Muzzarella y quesos blandos", "", "x"], ["Lácteos", "Dulce de leche, flan y postres de leche", "", "x"], ["Lácteos", "Helado de crema", "", "x"], ["Endulzantes", "Stevia pura de tienda natural", "Probada: no tiene relleno, no hincha", "ok"], ["Lácteos", "Queso en fetas tipo sándwich", "Queso duro: casi no tiene lactosa", "ok"], ["Lácteos", "Leche y yogur deslactosados", "", "ok"], ["Bebidas", "Café solo, té y mate", "", "ok"], ["Proteínas", "Carne, pollo, cerdo y pescado", "", "ok"], ["Proteínas", "Huevos", "", "ok"], ["Almidones", "Arroz, papa, boniato y mandioca", "", "ok"], ["Verduras", "Tomate, pepino, lechuga, zapallito y zanahoria", "", "ok"], ["Frutas", "Naranja, mandarina, frutilla y banana", "", "ok"], ["Grasas", "Aceite de oliva, palta y aceitunas", "", "ok"], ["Verduras", "Cebolla", "Sale en las semanas 3 y 4", "?"], ["Verduras", "Ajo", "Misma familia que la cebolla", "?"], ["Frutas", "Manzana verde del licuado", "Sale en las semanas 3 y 4", "?"], ["Frutas", "Pera", "Sale en las semanas 3 y 4", "?"], ["Frutas", "Pasas de uva", "Sale en las semanas 3 y 4", "?"], ["Legumbres", "Lentejas", "Sale en las semanas 3 y 4", "?"], ["Legumbres", "Garbanzos y porotos", "Misma familia que las lentejas", "?"], ["Verduras", "Repollo, coliflor y brócoli", "Misma familia", "?"], ["Panificados", "Pan blanco y facturas", "Mucha miga y levadura", "?"], ["Bebidas", "Cerveza y refrescos con gas", "El gas infla por sí solo", "?"]];
+const ETIQ_DEF={"t": "Mirá siempre la etiqueta", "x": "Lo que más hincha no está en la lista de arriba: está escrito chico en productos que parecen sanos. Si leés alguno de estos, dejalo en la góndola.", "terminos": ["sorbitol", "maltitol", "xilitol", "eritritol", "isomalt", "manitol", "lactitol", "jarabe de maíz de alta fructosa", "inulina", "polidextrosa"], "donde": ["Chicles y caramelos sin azúcar", "Mermelada y dulces light", "Refrescos dietéticos y aguas saborizadas", "Yogur 0% con edulcorante", "Barritas y galletitas de proteína", "Helados y postres sin azúcar"]};
+let EVITAR=EVITAR_DEF, ETIQ=ETIQ_DEF;
 let PLANES=PLANES_DEF, FASES=FASES_DEF, ALIMENTOS=ALIMENTOS_DEF;
 let COMIDAS=PLANES[0].comidas;
-const DEF={abre:"13:30",cierra:"22:00",meta:2800,botella:750,kcal:2100,prot:165,plan:"mario",tipo:"16:8",mods:{creatina:true,batido:true,entreno:true},inicio:"",dias:{},pesos:[]};
+const DEF={abre:"13:30",cierra:"22:00",meta:2800,botella:750,kcal:2100,prot:165,plan:"mario",tipo:"16:8",mods:{creatina:true,batido:true,entreno:true},inicio:"",dias:{},pesos:[],ev:{},evp:[]};
 const fresco=()=>JSON.parse(JSON.stringify(DEF));
 let S=fresco();
 const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
@@ -552,6 +602,8 @@ function aplicarDatos(p){
   else if(p.comidas)PLANES=[{id:"unico",nombre:"Mi plan",comidas:p.comidas}];
   if(p.fases)FASES=p.fases;
   if(p.alimentos)ALIMENTOS=p.alimentos;
+  if(p.evitar&&p.evitar.length)EVITAR=p.evitar;
+  if(p.etiqueta)ETIQ=p.etiqueta;
   usarPlan(S.plan,true);
 }
 function usarPlan(id,callado){
@@ -606,6 +658,7 @@ function pintarAgua(){
   const d=dia(), meta=S.meta;
   $("#bot-ml").textContent=S.botella;
   $("#agua-ml").textContent=d.agua; $("#agua-meta").textContent=meta;
+  $("#agua-vasos").textContent=Math.round(meta/250)+" vasos";
   const total=Math.ceil(meta/250), llenos=Math.min(total,Math.round(d.agua/250));
   let h="";for(let i=0;i<total;i++)h+='<i class="'+(i<llenos?"on":"")+'"></i>';
   $("#vasos").innerHTML=h;
@@ -642,23 +695,25 @@ function semilla(i,op){
   const extras=(d.items[i]||[]).filter(x=>x.ex);
   d.items[i]=base.concat(extras);
 }
-const REPARTO=[0.25,0.35,0.30];   // comida 1, 2 y 3; el resto queda para el batido
 function refBase(i){
   const r=refPlan(i);
   if(r[0]>0)return r;
-  const f=REPARTO[i]||0.3;   // plan Libre: se reparte la meta del día
-  return [ (S.kcal>0? S.kcal*f : 0), (S.prot>0? S.prot*f : 0) ];
+  const n=idxDia().length||3;                     // plan Libre: se reparte la meta
+  const bat=((S.mods||{}).batido!==false)? refBatido()[0] : 0;
+  return [ (S.kcal>0? (S.kcal-bat)/n : 0), (S.prot>0? S.prot/n : 0) ];
 }
 // Lo que conviene comer en esta comida teniendo en cuenta lo que ya comiste hoy.
 function refComida(i){
+  if(COMIDAS[i]&&COMIDAS[i].sin)return [0,0];
   const base=refBase(i), d=dia();
   if(!(S.kcal>0))return base;
   const comida=j=>(d.items[j]||[]).some(x=>x.ck);
   if(comida(i))return base;                       // ya comida: se compara contra el plan
-  const pend=[0,1,2].filter(j=>!comida(j));
+  const todas=idxDia();
+  const pend=todas.filter(j=>!comida(j));
   if(!pend.length)return base;
   let gastado=0;
-  [0,1,2].forEach(j=>{ if(comida(j))
+  todas.forEach(j=>{ if(comida(j))
     gastado+=(d.items[j]||[]).reduce((a,x)=>a+x.k*(x.q||1),0); });
   const b=batidoDia()[0] || (((S.mods||{}).batido!==false)? refBatido()[0] : 0);
   const restante=S.kcal-gastado-b;
@@ -674,6 +729,12 @@ function restanteDia(){
 function armado(i){
   return (dia().items[i]||[]).reduce((a,x)=>[a[0]+x.k*(x.q||1),a[1]+x.p*(x.q||1)],[0,0]);
 }
+function delDia(){
+  const con=COMIDAS.map((c,i)=>[c,i]).filter(([c])=>c.d);
+  if(con.length) return con.sort((a,b)=>(a[0].ord||0)-(b[0].ord||0));
+  return COMIDAS.slice(0,3).map((c,i)=>[c,i]);   // datos viejos sin orden
+}
+const idxDia=()=>delDia().map(x=>x[1]);
 const refPlan=i=>{const c=COMIDAS[i],d=dia();
   const it=((c.o.find(x=>x[0]===d.com[i])||c.o[0]||["",[]])[1])||[];
   return it.reduce((a,x)=>[a[0]+x[2],a[1]+x[3]],[0,0]);};
@@ -684,12 +745,12 @@ function batidoDia(){
 }
 function armadoDia(){
   const d=dia(); let k=0,p=0;
-  Object.values(d.items||{}).forEach(a=>(a||[]).forEach(x=>{k+=x.k*(x.q||1);p+=x.p*(x.q||1);}));
+  idxDia().forEach(j=>(d.items[j]||[]).forEach(x=>{k+=x.k*(x.q||1);p+=x.p*(x.q||1);}));
   const b=batidoDia(); return [k+b[0],p+b[1]];
 }
 function totalDia(){
   const d=dia(); let k=0,p=0;
-  Object.values(d.items||{}).forEach(arr=>(arr||[]).forEach(x=>{if(x.ck){k+=x.k*(x.q||1);p+=x.p*(x.q||1);}}));
+  idxDia().forEach(j=>(d.items[j]||[]).forEach(x=>{if(x.ck){k+=x.k*(x.q||1);p+=x.p*(x.q||1);}}));
   const b=batidoDia(); return [Math.round(k+b[0]),Math.round(p+b[1])];
 }
 function pintarTotales(){
@@ -717,21 +778,24 @@ function pintarTotales(){
 function pintarComidasHoy(){
   const d=dia(), n=new Date(), ahora=n.getHours()*60+n.getMinutes();
   let prox=-1;
-  if(esHoy())COMIDAS.slice(0,3).forEach((c,i)=>{ if(prox<0 && ahora<min(c.h)+75) prox=i; });
+  const lista=delDia();
+  if(esHoy())lista.forEach(([c,i])=>{ if(prox<0 && c.h && ahora<min(c.h)+75) prox=i; });
   let h="";
-  COMIDAS.slice(0,3).forEach((c,i)=>{
+  lista.forEach(([c,i])=>{
     const sel=d.com[i]||"";
     const hr=(d.hora&&d.hora[i])||"";
     h+='<div class="com'+(i===prox?" prox":"")+'"><button class="h'+(hr?" real":"")+'" data-hora="'+i+'">'+
-       esc(hr||c.h)+'</button><span class="n">'+
-       c.n.replace("COMIDA","Comida")+
+       esc(hr||c.h||"—")+'</button><span class="n">'+
+       c.n.replace("COMIDA","Comida").replace("MERIENDA","Merienda").replace("ALMUERZO","Almuerzo").replace("CENA","Cena").replace("PICOTEO","Picoteo")+
        (armado(i)[0]>0?'<span class="sub">'+Math.round(armado(i)[0])+' kcal · '+unDec(armado(i)[1])+' g prot</span>':'')+
        '</span><span class="op">';
     c.o.forEach(x=>{const o=x[0];h+='<button data-c="'+i+'" data-o="'+esc(o)+'" class="'+(sel===o?"on":"")+'">'+esc(o)+'</button>';});
     h+='</span></div>';
     const items=d.items[i]||[];
     h+='<div class="detalle">';
-    if(!sel&&!items.length)
+    if(!sel&&!items.length&&c.sin)
+      h+='<p class="pista-op">Todo lo que comas fuera de las comidas: frutos secos, una fruta, un pedazo de queso. Suma al día igual.</p>';
+    else if(!sel&&!items.length)
       {h+='<p class="pista-op">Tocá <b>A</b>, <b>B</b> o <b>C</b> para traer lo sugerido. Después sacá con la × lo que no tengas y agregá lo que falte.</p>';
        const [rk0]=refComida(i);
        if(rk0>0)h+='<p class="resu" style="margin:6px 0 0">Te conviene llegar a unas <b>'+Math.round(rk0)+' kcal</b> acá.</p>';}
@@ -776,7 +840,7 @@ function pintarComidasHoy(){
 }
 function pintarListaComidas(){
   let h="";
-  COMIDAS.forEach((c,i)=>{
+  COMIDAS.map((c,i)=>[c,i]).sort((a,b)=>(a[0].ord||99)-(b[0].ord||99)).forEach(([c,i])=>{
     h+='<div class="card" style="padding:0;overflow:hidden"><button class="acc" data-acc="'+i+'"><span>'+c.n+'<p class="resu">'+c.r+'</p></span><span class="hh">'+(c.h||"")+' ▾</span></button><div class="cuerpo hide" id="cu'+i+'">';
     c.o.forEach(([l,items])=>{
       if(l!=="—")h+='<div class="opt">OPCIÓN '+l+'</div>';
@@ -906,15 +970,78 @@ function pintarPeso(){
   g.innerHTML=svg;
   $("#leyenda").classList.toggle("hide",!svg);
 }
+// ====== QUÉ EVITAR / QUÉ COMPRAR ======
+const EV_BLOQ=[["x","⊘ NO COMER AHORA","Mientras dure la prueba. No los compres."],
+               ["ok","✓ PUEDO COMER","Ya probados o seguros. Esta es la lista para el super."],
+               ["q","? PARA PROBAR DESPUÉS","Salen en la siguiente etapa. Por ahora comelos normal."]];
+const evLista=()=>EVITAR.concat(S.evp||[]);
+const evEst=(it)=>(S.ev||{})[it[1]]||it[3]||"ok";
+function pintarEvitar(){
+  const cont=$("#ev-listas"); if(!cont)return;
+  const todos=evLista(), propios=(S.evp||[]).map(a=>a[1]);
+  let h="";
+  EV_BLOQ.forEach(([cl,tit,pie])=>{
+    const est = cl==="q" ? "?" : cl;
+    const its = todos.filter(it=>evEst(it)===est);
+    h+='<div class="card ev-b '+cl+'"><div class="ev-h"><b>'+esc(tit)+'</b><span>'+its.length+'</span></div>';
+    h+='<p class="resu" style="margin:0 0 2px">'+esc(pie)+'</p>';
+    if(!its.length) h+='<p class="ev-vacio">Por ahora no hay nada acá.</p>';
+    its.forEach(it=>{
+      const nom=it[1], sub=[it[0],it[2]].filter(Boolean).join(" · ");
+      const b=(c,e,t)=>'<button class="b'+c+(est===e?" on":"")+'" data-n="'+esc(nom)+'" data-e="'+e+'">'+t+'</button>';
+      h+='<div class="ev"><div class="n">'+esc(nom)+(sub?'<small>'+esc(sub)+'</small>':'')+'</div>'+
+         '<div class="m">'+b("x","x","⊘")+b("ok","ok","✓")+b("q","?","?")+'</div>'+
+         (propios.indexOf(nom)>=0?'<button class="quitar" data-q="'+esc(nom)+'">×</button>':'<span class="quitar"></span>')+
+         '</div>';
+    });
+    h+='</div>';
+  });
+  cont.innerHTML=h;
+  const e=ETIQ||{}, et=$("#ev-etiqueta");
+  if(et) et.innerHTML='<h3 style="font-size:17px">'+esc(e.t||"")+'</h3>'+
+    '<p class="resu" style="margin:7px 0 0">'+esc(e.x||"")+'</p>'+
+    '<div class="pal">'+(e.terminos||[]).map(t=>'<span>'+esc(t)+'</span>').join("")+'</div>'+
+    '<p class="resu" style="margin:10px 0 0">Dónde aparecen:</p>'+
+    '<ul>'+(e.donde||[]).map(t=>'<li>'+esc(t)+'</li>').join("")+'</ul>';
+}
+$("#ev-listas").onclick=ev=>{
+  const q=ev.target.closest("[data-q]");
+  if(q){ const n=q.dataset.q;
+    S.evp=(S.evp||[]).filter(a=>a[1]!==n);
+    if(S.ev)delete S.ev[n];
+    guardar(); pintarEvitar(); return; }
+  const b=ev.target.closest("[data-e]"); if(!b)return;
+  S.ev=S.ev||{}; S.ev[b.dataset.n]=b.dataset.e;
+  guardar(); pintarEvitar();
+};
+$("#b-ev-nuevo").onclick=()=>hojaSimple("Agregar alimento",
+  '<input type="text" placeholder="Nombre del alimento" maxlength="48">'+
+  '<p class="resu" style="margin:9px 0 0">Entra en <b>No comer ahora</b>. Después movelo con ✓ o ? cuando lo pruebes.</p>',
+  nom=>{
+    nom=(nom||"").trim().slice(0,48); if(!nom)return;
+    if(evLista().some(a=>a[1].toLowerCase()===nom.toLowerCase())){
+      S.ev=S.ev||{}; S.ev[nom]="x";
+    }else{
+      S.evp=(S.evp||[]).concat([["Agregado por mí",nom,"",'x']]);
+    }
+    guardar(); pintarEvitar();
+  },"Agregar");
+$("#b-ev-reset").onclick=()=>hojaSimple("Volver a la lista sugerida",
+  '<p style="margin:0;font-size:15.5px">Esto deja las tres listas como venían y saca los alimentos que agregaste vos.</p>',
+  ()=>{S.ev={};S.evp=[];guardar();pintarEvitar();},"Volver",true);
+
 function pintar(){
-  [pintarNav,pintarEstado,pintarEtapas,pintarAgua,pintarCafe,pintarChecks,pintarComidasHoy,pintarPeso]
+  [pintarNav,pintarEstado,pintarEtapas,pintarAgua,pintarCafe,pintarChecks,pintarComidasHoy,pintarPeso,pintarEvitar]
     .forEach(f=>{try{f();}catch(e){console.error("fallo en "+f.name,e);}});
 }
 
 // --- eventos ---
 $$("nav.tabs button").forEach(b=>b.onclick=()=>{
   $$("nav.tabs button").forEach(x=>x.classList.toggle("on",x===b));
-  ["hoy","comidas","peso","ajustes"].forEach(v=>$("#v-"+v).classList.toggle("hide",v!==b.dataset.v));
+  ["hoy","comidas","evitar","peso","ajustes"].forEach(v=>$("#v-"+v).classList.toggle("hide",v!==b.dataset.v));
+  const enHoy=b.dataset.v==="hoy";
+  $(".nav-dia").classList.toggle("hide",!enHoy);
+  if(!enHoy)$("#b-hoy").classList.add("hide"); else pintarNav();
   window.scrollTo(0,0);
 });
 const agua=n=>{const d=dia();d.agua=Math.max(0,d.agua+n);guardar();pintarAgua();};
@@ -1039,7 +1166,7 @@ function calcular(p){
            entDia:Math.round(entDia), tdee:Math.round(tdee),
            kcal:Math.round(kcal/10)*10,
            prot:Math.round(p.peso*o[2]/5)*5,
-           agua:Math.round(p.peso*33/100)*100 };
+           agua:Math.round(p.peso/7*250/100)*100 };
 }
 function hojaCalc(){
   const c=S.calc||{}, ult=S.pesos.filter(x=>x.kg!==undefined).sort((a,b)=>a.f<b.f?1:-1)[0];
@@ -1097,7 +1224,8 @@ function hojaCalc(){
       (p.dias>0?'Entrenando: <b>'+r.sesion+'</b> kcal por sesión, que repartidos en la semana son <b>'+r.entDia+'</b> por día.<br>':'')+
       'Total: <b>'+r.tdee+' kcal</b> por día.</span>'+
       '<div style="margin-top:10px;font-size:26px;font-weight:800;color:var(--teal)">'+r.kcal+' kcal</div>'+
-      '<div style="font-size:15.5px">'+r.prot+' g de proteína · '+r.agua+' ml de agua</div>';
+      '<div style="font-size:15.5px">'+r.prot+' g de proteína · '+r.agua+' ml de agua ('+
+        Math.round(r.agua/250)+' vasos)</div>';
   };
   w.querySelectorAll("input,select").forEach(e=>e.oninput=recalcular);
   if(c.trab!==undefined)w.querySelector("#c-trab").value=c.trab;
@@ -1189,6 +1317,10 @@ function marcarComido(i){
   if(hr){const [hh,mm]=hr.split(":").map(Number);
     const c=new Date(ahora.getFullYear(),ahora.getMonth(),ahora.getDate(),hh,mm,0);
     if(c<=ahora)t=c;}
+  if(i>=0 && !(d.hora&&d.hora[i])){
+    d.hora=d.hora||{};
+    d.hora[i]=String(ahora.getHours()).padStart(2,"0")+":"+String(ahora.getMinutes()).padStart(2,"0");
+  }
   const ant=S.ultima?new Date(S.ultima):null;
   if(!ant||isNaN(ant)||t>ant){S.ultima=t.toISOString();sincroEdit();}
 }
@@ -1301,7 +1433,7 @@ $("#b-sacar").onclick=()=>{
 $("#s-persona").onchange=()=>{PERF.act=$("#s-persona").value;guardarPerf();location.reload();};
 
 $("#b-planilla").onclick=async()=>{
-  const cab=["Fecha","Kcal","Proteina g","Agua ml","Cafe","Creatina","Batido","Entreno","Minutos","Gasto estimado","Peso kg","Cintura cm","Comido"];
+  const cab=["Fecha","Kcal","Proteina g","Agua ml","Cafe","Creatina","Batido","Entreno","Minutos","Gasto estimado","Peso kg","Cintura cm","Horarios","Comido"];
   const pesos={},cints={}; S.pesos.forEach(p=>{if(p.kg!==undefined)pesos[p.f]=p.kg;if(p.cm!==undefined)cints[p.f]=p.cm;});
   const fechas=[...new Set([...Object.keys(S.dias),...Object.keys(pesos),...Object.keys(cints)])].sort();
   const si=b=>b?"si":"no";
@@ -1313,6 +1445,7 @@ $("#b-planilla").onclick=async()=>{
             d.entreno?(d.min||70):"", d.entreno?gastoEstim(d.min||70):"",
             pesos[f]!==undefined?String(pesos[f]).replace(".",","):"",
             cints[f]!==undefined?String(cints[f]).replace(".",","):"",
+            Object.keys(d.hora||{}).map(j=>((COMIDAS[j]||{}).n||j)+" "+d.hora[j]).join("; "),
             nom.join("; ").replace(/[\t\n]/g," ")].join("\t");});
   const txt=[cab.join("\t"),...filas].join("\n");
   try{await navigator.clipboard.writeText(txt);
@@ -1361,12 +1494,12 @@ setInterval(()=>{try{pintarEstado();pintarEtapas();}catch(e){}},30000);
 // El plan vive en datos.json, al lado de este archivo. Si no se puede leer
 // (abierto como archivo suelto, sin internet la primera vez) usa el de adentro.
 try{const cache=localStorage.getItem(KPLAN);
-    if(cache){const p=JSON.parse(cache);aplicarDatos(p);pintarPlanes();pintarComidasHoy();pintarListaComidas();}}catch(e){}
+    if(cache){const p=JSON.parse(cache);aplicarDatos(p);pintarPlanes();pintarComidasHoy();pintarListaComidas();pintarEvitar();}}catch(e){}
 fetch("datos.json",{cache:"no-store"}).then(r=>r.ok?r.json():null).then(p=>{
   if(!p||(!p.planes&&!p.comidas))return;
   aplicarDatos(p);
   try{localStorage.setItem(KPLAN,JSON.stringify(p));}catch(e){}
-  pintarPlanes(); pintarComidasHoy(); pintarListaComidas();
+  pintarPlanes(); pintarComidasHoy(); pintarListaComidas(); pintarEvitar();
 }).catch(()=>{});
 document.addEventListener("visibilitychange",()=>{if(!document.hidden)pintar();});
 </script>
