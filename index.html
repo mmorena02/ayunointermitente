@@ -54,6 +54,26 @@ header.top .fecha{font-size:14px;opacity:.78;text-transform:capitalize}
 .barra i{display:block;height:100%;background:var(--teal);border-radius:6px;transition:width .3s}
 .linea{display:flex;justify-content:space-between;font-size:13px;color:var(--muted);margin-top:7px}
 </style>
+<style>
+.bienv{border-color:var(--teal);background:var(--teal2)}
+.bienv h3{font-size:18px;color:var(--teal);margin-bottom:6px}
+.bienv p{margin:0 0 10px;font-size:15.5px}
+.bienv ul{margin:0 0 12px;padding-left:20px;font-size:15px}
+.bienv li{margin-bottom:5px}
+</style>
+<div class="card bienv hide" id="c-bienv">
+  <h3>Antes de empezar</h3>
+  <p>Todo lo que cargues queda guardado <b>en este teléfono</b> y nadie más lo ve.</p>
+  <ul>
+    <li>Poné tu nombre</li>
+    <li>Elegí tu tipo de ayuno y a qué hora cerrás</li>
+    <li>Poné tus metas de calorías, proteína y agua</li>
+  </ul>
+  <div class="btns">
+    <button class="btn" style="flex:1" id="b-ir-ajustes">Ir a Ajustes</button>
+    <button class="btn gris" style="flex:0 0 110px" id="b-cerrar-bienv">Después</button>
+  </div>
+</div>
 <div class="card estado" id="estado">
   <div class="eti" id="est-eti">—</div>
   <div class="big" id="est-big">—</div>
@@ -226,6 +246,7 @@ header.top .fecha{font-size:14px;opacity:.78;text-transform:capitalize}
   <div><div class="et">PROTEÍNA</div><div class="v" id="t-prot">0<small> / 165 g</small></div>
        <div class="b"><i id="t-prot-b" style="width:0%"></i></div></div>
 </div>
+<p class="resu hide" id="sin-meta" style="margin:-6px 0 0">Todavía no pusiste tus metas. Las ponés en Ajustes.</p>
 
 <h2 class="tit">COMIDAS DE HOY <span id="plan-act" style="letter-spacing:0;text-transform:none;font-weight:400"></span></h2>
 <div class="card" style="padding:4px 16px" id="comidas-hoy"></div>
@@ -546,11 +567,15 @@ function totalDia(){
 }
 function pintarTotales(){
   const [k,p]=totalDia();
-  $("#t-kcal").innerHTML=k+'<small> / '+S.kcal+' kcal</small>';
-  $("#t-prot").innerHTML=p+'<small> / '+S.prot+' g</small>';
-  const bar=(el,v,m)=>{const r=v/m;el.style.width=Math.min(100,r*100).toFixed(1)+"%";
+  $("#t-kcal").innerHTML=k+'<small>'+(S.kcal>0?' / '+S.kcal+' kcal':' kcal')+'</small>';
+  $("#t-prot").innerHTML=p+'<small>'+(S.prot>0?' / '+S.prot+' g':' g')+'</small>';
+  const bar=(el,v,m)=>{
+    el.parentNode.style.visibility = m>0 ? "visible" : "hidden";
+    if(!(m>0)){el.style.width="0%";return;}
+    const r=v/m; el.style.width=Math.min(100,r*100).toFixed(1)+"%";
     el.className=r>1.12?"pasado":(r>=.9?"lleno":"");};
   bar($("#t-kcal-b"),k,S.kcal); bar($("#t-prot-b"),p,S.prot);
+  $("#sin-meta").classList.toggle("hide",S.kcal>0||S.prot>0);
 }
 function pintarComidasHoy(){
   const d=dia(), n=new Date(), ahora=n.getHours()*60+n.getMinutes();
@@ -855,6 +880,9 @@ function sincroEdit(){
   const p=n=>String(n).padStart(2,"0");
   $("#ult-edit").value=u.getFullYear()+"-"+p(u.getMonth()+1)+"-"+p(u.getDate())+"T"+p(u.getHours())+":"+p(u.getMinutes());
 }
+const irA=v=>$$("nav.tabs button").find(b=>b.dataset.v===v).click();
+$("#b-ir-ajustes").onclick=()=>{S.visto=true;guardar();$("#c-bienv").classList.add("hide");irA("ajustes");};
+$("#b-cerrar-bienv").onclick=()=>{S.visto=true;guardar();$("#c-bienv").classList.add("hide");};
 $("#b-ult").onclick=()=>fijarUltima(new Date());
 $("#b-ult-edit").onclick=()=>{const v=$("#ult-edit").value;if(!v)return;const d=new Date(v);if(!isNaN(d))fijarUltima(d);};
 $("#lista-comidas").onclick=e=>{
@@ -901,7 +929,7 @@ $("#b-nueva").onclick=()=>hojaSimple("Agregar persona",
     nom=(nom||"").trim().slice(0,24); if(!nom)return;
     const k="mm16x8v1_"+Date.now().toString(36);
     PERF.lista.push({n:nom,k:k}); PERF.act=k; guardarPerf();
-    try{localStorage.setItem(k,JSON.stringify(Object.assign(fresco(),{plan:"libre",inicio:hoyK(),mods:{creatina:false,batido:false,entreno:true}})));}catch(e){}
+    try{localStorage.setItem(k,JSON.stringify(Object.assign(fresco(),{plan:"libre",inicio:hoyK(),mods:{creatina:false,batido:false,entreno:true},kcal:0,prot:0,meta:2000})));}catch(e){}
     location.reload();
   },"Crear");
 $("#b-borrar").onclick=()=>hojaSimple("Empezar de cero",
@@ -957,7 +985,12 @@ $("#b-pegar").onclick=()=>{
   i.onblur=()=>{try{if(i.value.trim()){S=Object.assign(fresco(),JSON.parse(i.value));guardar();pintar();pintarListaComidas();$("#aviso").textContent="Respaldo restaurado.";}}catch(e){$("#aviso").textContent="Ese texto no es un respaldo válido.";}i.remove();};
 };
 
+const primeraVez = !localStorage.getItem(KEY);
 cargar();
+if(primeraVez){
+  S.plan="libre"; S.kcal=0; S.prot=0; S.meta=2000;
+  S.mods={creatina:false,batido:false,entreno:true};
+}
 // Lo escrito a mano en la version anterior pasa a ser un alimento agregado.
 try{Object.values(S.dias||{}).forEach(d=>{
   if(!d.libre)return;
@@ -979,6 +1012,7 @@ $("#s-tipo").value=S.tipo||"16:8";
 $("#s-tipo").onchange=aplicarTipo;
 $("#fila-abre").classList.toggle("hide",(S.tipo||"16:8")!=="libre");
 $("#s-plan").onchange=()=>{usarPlan($("#s-plan").value);pintarComidasHoy();pintarListaComidas();};aj("#s-agua","meta",true);aj("#s-botella","botella",true);aj("#s-kcal","kcal",true);aj("#s-prot","prot",true);aj("#s-inicio","inicio");
+$("#c-bienv").classList.toggle("hide",!(primeraVez&&!S.visto));
 pintarPlanes(); pintarPersonas(); pintarMods(); pintar(); pintarListaComidas(); sincroEdit(); guardar();
 setInterval(()=>{try{pintarEstado();pintarEtapas();}catch(e){}},30000);
 
