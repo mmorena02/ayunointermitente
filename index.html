@@ -272,6 +272,9 @@ header.top .fecha{font-size:14px;opacity:.78;text-transform:capitalize}
 .tot .b i{display:block;height:100%;border-radius:5px;background:var(--teal)}
 .tot .b i.lleno{background:var(--ok)}
 .tot .b i.pasado{background:var(--orange)}
+.saldo{margin:-4px 0 0;font-size:14.5px;padding:11px 13px;border-radius:11px;background:var(--teal2);color:var(--ink)}
+.saldo.rojo{background:#FFF4E2;color:#7A4A0C}
+@media (prefers-color-scheme:dark){.saldo.rojo{background:#33261160;color:#F0C892}}
 </style>
 <h2 class="tit" id="t-llevas">LO QUE LLEVÁS HOY</h2>
 <div class="card tot">
@@ -281,6 +284,7 @@ header.top .fecha{font-size:14px;opacity:.78;text-transform:capitalize}
        <div class="b"><i id="t-prot-b" style="width:0%"></i></div></div>
 </div>
 <p class="resu hide" id="sin-meta" style="margin:-6px 0 0">Todavía no pusiste tus metas. Las ponés en Ajustes.</p>
+<p class="saldo hide" id="saldo"></p>
 
 <h2 class="tit">COMIDAS DE HOY <span id="plan-act" style="letter-spacing:0;text-transform:none;font-weight:400"></span></h2>
 <div class="card" style="padding:4px 16px" id="comidas-hoy"></div>
@@ -651,6 +655,11 @@ function refComida(i){
 function armado(i){
   return (dia().items[i]||[]).reduce((a,x)=>[a[0]+x.k*(x.q||1),a[1]+x.p*(x.q||1)],[0,0]);
 }
+function armadoDia(){
+  const d=dia(); let k=0,p=0;
+  Object.values(d.items||{}).forEach(a=>(a||[]).forEach(x=>{k+=x.k*(x.q||1);p+=x.p*(x.q||1);}));
+  return [k,p];
+}
 function totalDia(){
   const d=dia(); let k=0,p=0;
   Object.values(d.items||{}).forEach(arr=>(arr||[]).forEach(x=>{if(x.ck){k+=x.k*(x.q||1);p+=x.p*(x.q||1);}}));
@@ -667,6 +676,16 @@ function pintarTotales(){
     el.className=r>1.12?"pasado":(r>=.9?"lleno":"");};
   bar($("#t-kcal-b"),k,S.kcal); bar($("#t-prot-b"),p,S.prot);
   $("#sin-meta").classList.toggle("hide",S.kcal>0||S.prot>0);
+  const [ak,ap]=armadoDia(), el=$("#saldo");
+  if(S.kcal>0){
+    const resta=S.kcal-ak, faltaP=S.prot>0?Math.max(0,S.prot-ap):0;
+    el.classList.remove("hide");
+    el.classList.toggle("rojo",resta<0);
+    el.innerHTML = resta>=0
+      ? 'Con lo que llevás armado te quedan <b>'+Math.round(resta)+' kcal</b> para el resto del día'+
+        (faltaP>0?' y te faltan <b>'+Math.round(faltaP)+' g</b> de proteína.':'.')
+      : 'Ya estás <b>'+Math.abs(Math.round(resta))+' kcal arriba</b> de tu meta del día. Si querés compensar, achicá las comidas que te faltan.';
+  } else el.classList.add("hide");
 }
 function pintarComidasHoy(){
   const d=dia(), n=new Date(), ahora=n.getHours()*60+n.getMinutes();
@@ -700,8 +719,12 @@ function pintarComidasHoy(){
         if(rk>0){
           const dif=ak-rk;
           if(dif>Math.max(80,rk*0.15))
-            h+='<p class="aviso-com">Esta comida va <b>'+Math.round(dif)+' kcal arriba</b> de lo previsto '+
-               '('+Math.round(ak)+' contra '+Math.round(rk)+'). Si no querés pasarte, sacá o achicá algo.</p>';
+            {const resto=S.kcal>0?Math.round(S.kcal-armadoDia()[0]):null;
+             h+='<p class="aviso-com">Esta comida va <b>'+Math.round(dif)+' kcal arriba</b> de lo previsto '+
+               '('+Math.round(ak)+' contra '+Math.round(rk)+').'+
+               (resto===null?' Si no querés pasarte, sacá o achicá algo.'
+                : (resto>0?' Te quedan <b>'+resto+' kcal</b> para el resto del día.'
+                         : ' Con esto ya te pasaste <b>'+Math.abs(resto)+' kcal</b> del día.'))+'</p>';}
           else
             h+='<p class="resu" style="margin:8px 0 0">Armada: '+Math.round(ak)+' kcal · '+unDec(ap)+
                ' g de proteína. Previsto para esta comida: '+Math.round(rk)+' kcal.</p>';
@@ -961,18 +984,22 @@ function hojaHora(i){
     if(ev.target.closest("[data-si]")){grabar(false);}
   };
 }
-const ACTIV=[["Sentado casi todo el día, sin entrenar",1.2],
-             ["Trabajo sentado y entreno 3 o 4 días",1.45],
-             ["De pie o caminando y entreno 3 o 4 días",1.55],
-             ["De pie o caminando y entreno 5 o 6 días",1.70]];
+const TRABAJO=[["Sentado casi todo el día",1.25],
+               ["De pie o caminando bastante",1.40],
+               ["Trabajo físico pesado",1.60]];
+const TIPOENT=[["Pesas o fuerza",5.0],["Cardio (correr, zumba, bici)",7.0],["Las dos cosas",6.0]];
 const OBJET=[["Bajar grasa",-0.20,1.8],["Mantenerme",0,1.6],["Ganar músculo",0.10,1.8]];
 function calcular(p){
   const bmr = 10*p.peso + 6.25*p.altura - 5*p.edad + (p.sexo==="h"?5:-161);
-  const tdee = bmr*ACTIV[p.act][1];
+  const base = bmr*TRABAJO[p.trab][1];
+  const porSesion = (TIPOENT[p.tipo][1]-1)*p.peso*(p.mins/60);
+  const entDia = porSesion*p.dias/7;
+  const tdee = base + entDia;
   const o = OBJET[p.obj];
   let kcal = tdee*(1+o[1]);
   if(o[1]<0) kcal = Math.max(tdee-750, Math.min(tdee-400, kcal));
-  return { bmr:Math.round(bmr), tdee:Math.round(tdee),
+  return { bmr:Math.round(bmr), base:Math.round(base), sesion:Math.round(porSesion),
+           entDia:Math.round(entDia), tdee:Math.round(tdee),
            kcal:Math.round(kcal/10)*10,
            prot:Math.round(p.peso*o[2]/5)*5,
            agua:Math.round(p.peso*33/100)*100 };
@@ -993,9 +1020,14 @@ function hojaCalc(){
     '<div class="pin">'+campo("c-edad","Edad (años)",c.edad,'min="14" max="100"')+
       campo("c-alt","Altura (cm)",c.altura,'min="120" max="220"')+'</div>'+
     '<div class="pin" style="margin-top:10px">'+campo("c-peso","Peso (kg)",c.peso||(ult?ult.kg:""),'step="0.1" min="30" max="250"')+'</div>'+
-    '<div style="margin-top:12px;font-size:13.5px;color:var(--muted)">Cómo es tu día<br>'+
-      '<select id="c-act" style="width:100%;margin-top:4px;font:inherit;padding:12px;border-radius:12px;border:1.5px solid var(--line);background:var(--card);color:var(--ink)">'+
-      ACTIV.map((a,i)=>'<option value="'+i+'">'+esc(a[0])+'</option>').join("")+'</select></div>'+
+    '<div style="margin-top:12px;font-size:13.5px;color:var(--muted)">En el trabajo o el día a día<br>'+
+      '<select id="c-trab" style="width:100%;margin-top:4px;font:inherit;padding:12px;border-radius:12px;border:1.5px solid var(--line);background:var(--card);color:var(--ink)">'+
+      TRABAJO.map((a,i)=>'<option value="'+i+'">'+esc(a[0])+'</option>').join("")+'</select></div>'+
+    '<div class="pin" style="margin-top:10px">'+campo("c-dias","Entrenos por semana",c.dias!==undefined?c.dias:4,'min="0" max="7"')+
+      campo("c-mins","Minutos por entreno",c.mins||60,'min="10" max="240" step="5"')+'</div>'+
+    '<div style="margin-top:12px;font-size:13.5px;color:var(--muted)">Qué tipo de entrenamiento<br>'+
+      '<select id="c-tipo" style="width:100%;margin-top:4px;font:inherit;padding:12px;border-radius:12px;border:1.5px solid var(--line);background:var(--card);color:var(--ink)">'+
+      TIPOENT.map((a,i)=>'<option value="'+i+'">'+esc(a[0])+'</option>').join("")+'</select></div>'+
     '<div style="margin-top:12px;font-size:13.5px;color:var(--muted)">Qué buscás<br>'+
       '<select id="c-obj" style="width:100%;margin-top:4px;font:inherit;padding:12px;border-radius:12px;border:1.5px solid var(--line);background:var(--card);color:var(--ink)">'+
       OBJET.map((a,i)=>'<option value="'+i+'">'+esc(a[0])+'</option>').join("")+'</select></div>'+
@@ -1014,7 +1046,9 @@ function hojaCalc(){
   const leer=()=>({sexo:sexo,
     edad:+w.querySelector("#c-edad").value, altura:+w.querySelector("#c-alt").value,
     peso:parseFloat(w.querySelector("#c-peso").value),
-    act:+w.querySelector("#c-act").value, obj:+w.querySelector("#c-obj").value});
+    trab:+w.querySelector("#c-trab").value, dias:+w.querySelector("#c-dias").value,
+    mins:+w.querySelector("#c-mins").value||60, tipo:+w.querySelector("#c-tipo").value,
+    obj:+w.querySelector("#c-obj").value});
   const recalcular=()=>{
     const p=leer();
     if(!(p.edad>=14&&p.altura>=120&&p.peso>=30)){r=null;
@@ -1022,12 +1056,15 @@ function hojaCalc(){
     r=calcular(p);
     w.querySelector("#c-res-txt").innerHTML=
       '<b style="font-size:13px;letter-spacing:1.2px;color:var(--teal)">GASTO ESTIMADO</b><br>'+
-      '<span style="font-size:15px">Unas <b>'+r.tdee+' kcal</b> por día entre todo.</span>'+
+      '<span style="font-size:14.5px">Viviendo: <b>'+r.base+'</b> kcal por día.<br>'+
+      (p.dias>0?'Entrenando: <b>'+r.sesion+'</b> kcal por sesión, que repartidos en la semana son <b>'+r.entDia+'</b> por día.<br>':'')+
+      'Total: <b>'+r.tdee+' kcal</b> por día.</span>'+
       '<div style="margin-top:10px;font-size:26px;font-weight:800;color:var(--teal)">'+r.kcal+' kcal</div>'+
       '<div style="font-size:15.5px">'+r.prot+' g de proteína · '+r.agua+' ml de agua</div>';
   };
   w.querySelectorAll("input,select").forEach(e=>e.oninput=recalcular);
-  if(c.act!==undefined)w.querySelector("#c-act").value=c.act;
+  if(c.trab!==undefined)w.querySelector("#c-trab").value=c.trab;
+  if(c.tipo!==undefined)w.querySelector("#c-tipo").value=c.tipo;
   if(c.obj!==undefined)w.querySelector("#c-obj").value=c.obj;
   marcarSexo(); recalcular();
   w.onclick=ev=>{
@@ -1043,6 +1080,38 @@ function hojaCalc(){
     }
   };
 }
+const listaAlimentos=()=>((S.mios||[]).map(a=>[a[0],a[1],a[2],a[3],true])).concat(ALIMENTOS);
+function hojaNuevoAlim(i,nombre){
+  const w=document.createElement("div"); w.className="hoja";
+  const inp=(id,eti,val,extra)=>'<label style="flex:1;font-size:13.5px;color:var(--muted)">'+eti+
+    '<br><input id="'+id+'" value="'+esc(val||"")+'" '+(extra||"")+' style="width:100%;margin-top:4px"></label>';
+  w.innerHTML='<div class="pan" style="max-height:none">'+
+    '<div style="font-weight:800;font-size:18px;padding:4px 2px 2px">Crear un alimento</div>'+
+    '<p class="resu" style="margin:0 0 12px">Mirá el envase o calculalo a ojo. Después lo podés corregir.</p>'+
+    '<div class="pin">'+inp("n-nom","Nombre",nombre,'type="text" maxlength="40"')+'</div>'+
+    '<div class="pin" style="margin-top:10px">'+inp("n-med","Porción","1 unidad",'type="text" maxlength="30"')+'</div>'+
+    '<div class="pin" style="margin-top:10px">'+
+      inp("n-kcal","Calorías","",'type="number" inputmode="numeric" min="0" max="2000"')+
+      inp("n-prot","Proteína (g)","",'type="number" inputmode="decimal" step="0.1" min="0" max="200"')+'</div>'+
+    '<div class="btns" style="margin-top:14px"><button class="btn gris" style="flex:1" data-no>Cancelar</button>'+
+    '<button class="btn" style="flex:1" data-si>Agregar</button></div></div>';
+  montarHoja(w);
+  setTimeout(()=>w.querySelector("#n-nom").focus(),80);
+  w.onclick=ev=>{
+    if(ev.target===w||ev.target.closest("[data-no]")){cerrarHoja(w);return;}
+    if(!ev.target.closest("[data-si]"))return;
+    const n=w.querySelector("#n-nom").value.trim();
+    const m=w.querySelector("#n-med").value.trim()||"1 porción";
+    const k=parseFloat(w.querySelector("#n-kcal").value)||0;
+    const p=parseFloat(w.querySelector("#n-prot").value)||0;
+    if(!n)return;
+    S.mios=S.mios||[];
+    if(!S.mios.some(a=>a[0]===n&&a[1]===m))S.mios.unshift([n,m,k,p]);
+    const d=dia(); if(!d.items[i])d.items[i]=[];
+    d.items[i].push({n:n,m:m,k:k,p:p,ck:false,ex:true,q:1});
+    guardar(); pintarComidasHoy(); cerrarHoja(w);
+  };
+}
 function abrirHoja(i){
   const w=document.createElement("div"); w.className="hoja";
   w.innerHTML='<div class="pan"><input id="h-bus" type="search" placeholder="Buscar alimento…" autocomplete="off">'+
@@ -1052,15 +1121,19 @@ function abrirHoja(i){
   const sinAcento=t=>t.normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase();
   function render(){
     const q=sinAcento(bus.value.trim());
-    const r=ALIMENTOS.filter(a=>!q||sinAcento(a[0]).includes(q)).slice(0,80);
-    lista.innerHTML=r.map((a,n)=>'<li data-i="'+ALIMENTOS.indexOf(a)+'"><b>'+esc(a[0])+
-      '<em>'+esc(a[1])+'</em></b><span>'+a[2]+' kcal · '+a[3]+' g</span></li>').join("")
-      || '<li><b>No encontré ese alimento.<em>Probá con otro nombre o sumalo como parecido.</em></b></li>';
+    const todos=listaAlimentos();
+    const r=todos.filter(a=>!q||sinAcento(a[0]).includes(q)).slice(0,80);
+    lista.innerHTML=r.map(a=>'<li data-i="'+todos.indexOf(a)+'"><b>'+esc(a[0])+
+      (a[4]?' <span style="color:var(--teal);font-size:12px">mío</span>':'')+
+      '<em>'+esc(a[1])+'</em></b><span>'+a[2]+' kcal · '+unDec(a[3])+' g</span></li>').join("")
+      + '<li data-nuevo="1" style="border-bottom:0"><b style="color:var(--teal)">+ Crear un alimento nuevo'+
+        '<em>Lo cargás vos con sus calorías y queda guardado para siempre.</em></b></li>';
   }
   render(); bus.oninput=render;
   lista.onclick=ev=>{
+    if(ev.target.closest("li[data-nuevo]")){cerrarHoja(w);hojaNuevoAlim(i,bus.value.trim());return;}
     const li=ev.target.closest("li[data-i]"); if(!li)return;
-    const a=ALIMENTOS[+li.dataset.i], d=dia();
+    const a=listaAlimentos()[+li.dataset.i], d=dia();
     if(!d.items[i])d.items[i]=[];
     const ya=d.items[i].find(x=>x.ex&&x.n===a[0]&&x.m===a[1]);
     if(ya)ya.q=(ya.q||1)+1;
