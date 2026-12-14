@@ -3,7 +3,14 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Mi plan 16:8</title>
+<title>Mi plan de ayuno</title>
+<link rel="icon" type="image/png" href="favicon.png">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#2E3C4B">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Mi plan">
 <meta name="claude:search" content="Aplicacion personal de seguimiento de ayuno intermitente para telefono, con tipos de ayuno 12:12, 14:10, 16:8, 18:6 y 20:4 y varios planes de comida; admite mas de una persona en el mismo telefono. Muestra si la ventana de comida esta abierta o cerrada con cuenta regresiva, muestra en que etapa del ayuno esta el cuerpo con icono y barra de progreso, suma calorias y proteina del dia con una lista de alimentos en medidas caseras, registra vasos de agua hacia una meta diaria, marca creatina y batido de proteina, lista las comidas con cantidades exactas y guarda el peso semanal y la cintura. Pensada como panel diario de dieta y entrenamiento, se guarda en la pantalla de inicio y funciona sin conexion.">
 <style>
 :root{--bg:#F3F6F8;--card:#fff;--ink:#1F2A36;--muted:#5A6977;--line:#DCE3E9;--navy:#2E3C4B;--teal:#13707F;--teal2:#E6F1F2;--orange:#E08A1E;--ok:#2E7D5B}
@@ -28,7 +35,7 @@ header.top h1{font-size:19px;letter-spacing:.2px}
 header.top .fecha{font-size:14px;opacity:.78;text-transform:capitalize}
 </style>
 <header class="top"><div class="wrap">
-  <h1>Mi plan 16:8</h1><div class="fecha" id="fecha">—</div>
+  <h1 id="titulo">Mi plan</h1><div class="fecha" id="fecha">—</div>
 </div></header>
 
 <main class="wrap">
@@ -136,11 +143,11 @@ header.top .fecha{font-size:14px;opacity:.78;text-transform:capitalize}
 .cafe .n{font-size:30px;font-weight:800;font-variant-numeric:tabular-nums}
 .cafe .n small{font-size:15px;font-weight:600;color:var(--muted)}
 </style>
-<h2 class="tit">CAFÉ NEGRO</h2>
+<h2 class="tit">CAFÉ O TÉ SIN AZÚCAR</h2>
 <div class="card">
   <div class="cafe">
     <div><span class="n" id="cafe-n">0</span><small> hoy</small>
-      <p class="resu" style="margin:2px 0 0">No rompe el ayuno y no cuenta como agua.</p></div>
+      <p class="resu" style="margin:2px 0 0">Negro o con edulcorante. No rompe el ayuno y no cuenta como agua.</p></div>
     <div class="btns" style="flex:0 0 150px">
       <button class="btn gris" id="b-cafe-menos">−</button>
       <button class="btn" id="b-cafe-mas">+ 1</button>
@@ -149,8 +156,8 @@ header.top .fecha{font-size:14px;opacity:.78;text-transform:capitalize}
   <p class="resu hide" id="cafe-aviso" style="margin:10px 0 0;color:var(--orange)">Van varios en ayunas. Si te cae pesado al estómago, ahí tenés un sospechoso.</p>
 </div>
 
-<h2 class="tit">DEL DÍA</h2>
-<div class="card" style="padding:4px 16px">
+<h2 class="tit" id="t-deldia">DEL DÍA</h2>
+<div class="card" id="c-deldia" style="padding:4px 16px">
   <button class="chk" id="k-creatina"><span class="box">✓</span><span class="tx"><b>Creatina</b><span>5 g. Todos los días, entrenes o no.</span></span></button>
   <button class="chk" id="k-batido"><span class="box">✓</span><span class="tx"><b>Batido</b><span>1 scoop + 250 ml de leche, al terminar de entrenar.</span></span></button>
   <button class="chk" id="k-entreno"><span class="box">✓</span><span class="tx"><b>Entrené</b><span>Marcá el día que hiciste rutina.</span></span></button>
@@ -159,7 +166,9 @@ header.top .fecha{font-size:14px;opacity:.78;text-transform:capitalize}
 <style>
 .com{display:flex;align-items:center;gap:12px;padding:13px 0;border-bottom:1px solid var(--line)}
 .com:last-child{border-bottom:0}
-.com .h{font-size:13px;color:var(--muted);width:52px;flex:0 0 52px;font-variant-numeric:tabular-nums}
+.com .h{font-size:13px;color:var(--muted);width:56px;flex:0 0 56px;font-variant-numeric:tabular-nums;text-align:left;padding:6px 0}
+.com .h.real{color:var(--teal);font-weight:700}
+.com .h::after{content:" ✎";font-size:10px;color:var(--teal)}
 .com .n{flex:1;font-weight:700}
 .com .op{display:flex;gap:6px}
 .com .op button{width:36px;height:38px;border-radius:10px;border:1.5px solid var(--line);font-weight:700;color:var(--muted);font-size:15px}
@@ -259,6 +268,8 @@ td.q{text-align:right;font-weight:700;white-space:nowrap;padding-left:10px;color
 tr:last-child td{border-bottom:0}
 .resu{font-size:13.5px;color:var(--muted);margin:2px 0 0}
 </style>
+<h2 class="tit" style="margin-top:14px">MENÚ SUGERIDO <span id="menu-plan" style="letter-spacing:0;text-transform:none;font-weight:400"></span></h2>
+<p class="resu" style="margin:6px 0 2px">Esta pestaña es solo para consultar qué comer y cuánto. Para registrar lo que comiste, andá a <b>Hoy</b>.</p>
 <div class="card fase"><b id="fase-tit">SEMANA 1</b><p id="fase-txt">—</p></div>
 <div id="lista-comidas"></div>
 </section>
@@ -300,6 +311,10 @@ svg.graf{width:100%;height:120px;display:block;margin-top:6px}
   <ul class="pl" id="p-lista"></ul>
   <p class="vacio hide" id="p-vacio">Todavía no registraste ningún peso.</p>
 </div>
+</section>
+
+<!-- ====== AJUSTES ====== -->
+<section id="v-ajustes" class="hide">
 <div class="card">
   <h3 style="font-size:17px">Ajustes</h3>
   <div class="pin" style="margin-top:10px">
@@ -330,6 +345,12 @@ svg.graf{width:100%;height:120px;display:block;margin-top:6px}
     <button class="btn gris" style="flex:1" id="b-sacar">Sacar esta persona</button>
   </div>
   <p class="resu" style="margin:9px 0 0">Cada persona lleva sus propios días, su peso y sus ajustes. En otro teléfono no hace falta: ahí ya arranca vacío.</p>
+  <div style="margin-top:14px;font-size:13.5px;color:var(--muted)">Qué registrar en "Del día"</div>
+  <div style="padding:0 2px">
+    <button class="chk" data-mod="creatina"><span class="box">✓</span><span class="tx"><b>Creatina</b></span></button>
+    <button class="chk" data-mod="batido"><span class="box">✓</span><span class="tx"><b>Batido de proteína</b></span></button>
+    <button class="chk" data-mod="entreno"><span class="box">✓</span><span class="tx"><b>Entrenamiento</b></span></button>
+  </div>
   <div class="pin" style="margin-top:14px">
     <label style="flex:1;font-size:13.5px;color:var(--muted)">Plan de comidas<br>
       <select id="s-plan" style="width:100%;margin-top:4px;font:inherit;padding:12px;border-radius:12px;border:1.5px solid var(--line);background:var(--card);color:var(--ink)"></select></label>
@@ -366,8 +387,9 @@ nav.tabs button.on{color:var(--teal)}
 </style>
 <nav class="tabs">
   <button data-v="hoy" class="on"><span class="i">●</span>Hoy</button>
-  <button data-v="comidas"><span class="i">▦</span>Comidas</button>
+  <button data-v="comidas"><span class="i">▦</span>Menú</button>
   <button data-v="peso"><span class="i">▲</span>Medidas</button>
+  <button data-v="ajustes"><span class="i">⚙</span>Ajustes</button>
 </nav>
 
 <script>
@@ -385,7 +407,7 @@ const FASES_DEF=[{"t": "SEMANAS 1 Y 2 · SIN LACTOSA", "x": "El batido con agua 
 const ALIMENTOS_DEF=[["Carne vacuna magra asada", "1 palma (150 g)", 300, 45], ["Asado de tira", "1 porción (150 g)", 420, 32], ["Chorizo", "1 unidad (80 g)", 280, 12], ["Morcilla", "1 unidad (80 g)", 300, 10], ["Pechuga de pollo", "1 palma (150 g)", 250, 46], ["Muslo de pollo con piel", "1 unidad (120 g)", 250, 24], ["Cerdo magro (carré)", "1 palma (150 g)", 270, 42], ["Pescado blanco (merluza)", "1 palma (150 g)", 150, 30], ["Atún al agua", "1 lata escurrida (80 g)", 90, 20], ["Huevo", "1 unidad", 78, 6.5], ["Milanesa de carne frita", "1 unidad (120 g)", 330, 22], ["Jamón", "2 fetas (40 g)", 50, 7], ["Yogur descremado sin azúcar", "1 pote (200 g)", 70, 9], ["Leche descremada", "1 vaso (250 ml)", 85, 8], ["Leche entera", "1 vaso (250 ml)", 160, 8], ["Queso en fetas", "1 feta (20 g)", 65, 4.5], ["Queso magro light", "1 feta (20 g)", 50, 4], ["Muzzarella", "1 porción (30 g)", 90, 6], ["Ricota", "2 cdas (50 g)", 85, 6], ["Pan integral en rebanadas", "1 rebanada (35 g)", 90, 3.5], ["Pan francés", "1 unidad (60 g)", 165, 5], ["Galletitas de agua", "4 unidades", 90, 2], ["Arroz integral cocido", "1 puño (150 g)", 165, 3.5], ["Arroz blanco cocido", "1 puño (150 g)", 195, 4], ["Fideos cocidos", "1 puño (150 g)", 210, 7], ["Papa hervida o al horno", "1 mediana (150 g)", 130, 3], ["Boniato", "1 mediano (150 g)", 130, 2], ["Mandioca cocida", "1 porción (150 g)", 240, 2], ["Polenta cocida", "1 taza (200 g)", 160, 3], ["Avena", "3 cdas (30 g)", 115, 4], ["Lentejas cocidas", "1 puño (150 g)", 175, 13], ["Porotos cocidos", "1 puño (150 g)", 170, 11], ["Quinoa cocida", "1 puño (150 g)", 180, 6.5], ["Ensalada verde", "1 plato", 25, 2], ["Ensalada rusa", "1 taza (200 g)", 290, 4], ["Tomate", "1 unidad", 25, 1], ["Pepino", "1 unidad", 20, 1], ["Zapallo o calabaza", "1 taza (150 g)", 70, 2], ["Verduras salteadas", "1 taza", 60, 2], ["Naranja", "1 grande", 85, 1.5], ["Manzana", "1 mediana", 95, 0.5], ["Banana", "1 mediana", 105, 1.3], ["Pera", "1 mediana", 100, 0.6], ["Frutillas", "1 taza", 50, 1], ["Pasas de uva", "1 puño (30 g)", 90, 1], ["Aceite de oliva", "1 cucharada", 120, 0], ["Mayonesa", "1 cucharada", 95, 0], ["Manteca", "1 cucharada", 100, 0], ["Palta", "½ unidad", 160, 2], ["Frutos secos (nuez, almendra)", "1 puño (30 g)", 190, 6], ["Maní", "1 puño (25 g)", 145, 6.5], ["Aceitunas", "10 unidades", 60, 0.5], ["Batido de proteína con leche", "1 scoop + 250 ml", 280, 32], ["Proteína en polvo", "1 scoop (30 g)", 120, 24], ["Licuado verde", "1 vaso", 70, 2], ["Gelatina light", "1 porción", 10, 1], ["Pizza de muzzarella", "1 porción grande", 285, 12], ["Dulce de leche", "1 cucharada", 65, 1], ["Chocolate", "1 barrita (30 g)", 160, 2], ["Helado", "1 bocha", 140, 2.5], ["Cerveza", "1 vaso (330 ml)", 140, 1], ["Vino", "1 copa (150 ml)", 125, 0], ["Refresco común", "1 vaso (250 ml)", 105, 0], ["Refresco light o agua saborizada", "1 vaso", 2, 0]];
 let PLANES=PLANES_DEF, FASES=FASES_DEF, ALIMENTOS=ALIMENTOS_DEF;
 let COMIDAS=PLANES[0].comidas;
-const DEF={abre:"13:30",cierra:"22:00",meta:2800,botella:750,kcal:2100,prot:165,plan:"mario",tipo:"16:8",inicio:"",dias:{},pesos:[]};
+const DEF={abre:"13:30",cierra:"22:00",meta:2800,botella:750,kcal:2100,prot:165,plan:"mario",tipo:"16:8",mods:{creatina:true,batido:true,entreno:true},inicio:"",dias:{},pesos:[]};
 const fresco=()=>JSON.parse(JSON.stringify(DEF));
 let S=fresco();
 const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
@@ -399,7 +421,8 @@ function cargar(){try{const r=localStorage.getItem(KEY);if(r)S=Object.assign(fre
 function guardar(){try{localStorage.setItem(KEY,JSON.stringify(S));}catch(e){}}
 const hoyK=()=>{const d=new Date();return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");};
 const esc=t=>String(t).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;"}[c]));
-function dia(){const k=hoyK();if(!S.dias[k])S.dias[k]={agua:0,cafe:0,creatina:false,batido:false,entreno:false,com:{},items:{}};const d=S.dias[k];if(!d.items)d.items={};if(!d.com)d.com={};return d;}
+function dia(){const k=hoyK();if(!S.dias[k])S.dias[k]={agua:0,cafe:0,creatina:false,batido:false,entreno:false,com:{},items:{},hora:{}};if(!S.mods)S.mods={creatina:true,batido:true,entreno:true};
+  const d=S.dias[k];if(!d.items)d.items={};if(!d.com)d.com={};if(!d.hora)d.hora={};return d;}
 const min=t=>{const[a,b]=t.split(":").map(Number);return a*60+b;};
 const hm=m=>{m=Math.max(0,Math.round(m));return Math.floor(m/60)+" h "+String(m%60).padStart(2,"0")+" min";};
 
@@ -427,11 +450,15 @@ function pintarEstado(){
     const h=String(u.getHours()).padStart(2,"0")+":"+String(u.getMinutes()).padStart(2,"0");
     const mismoDia=u.toDateString()===n.toDateString();
     $("#ult-txt").textContent=(mismoDia?"Hoy ":"Ayer ")+h;
-    $("#ult-sub").textContent="Llevás "+hm((n-u)/60000)+" sin comer.";
+    $("#ult-sub").textContent = u>n
+      ? "Anotada para más tarde. El contador arranca a esa hora."
+      : "Llevás "+hm((n-u)/60000)+" sin comer.";
   }
   $("#c-pizza").classList.toggle("hide",n.getDay()!==6);
   const f=["domingo","lunes","martes","miércoles","jueves","viernes","sábado"][n.getDay()];
   $("#fecha").textContent=nombrePerf()+" · "+f+" "+n.getDate();
+  const t=S.tipo||"16:8";
+  $("#titulo").textContent = t==="libre" ? "Mi plan a medida" : "Mi plan "+t;
 }
 function aplicarDatos(p){
   if(p.planes&&p.planes.length)PLANES=p.planes;
@@ -462,7 +489,7 @@ function aplicarTipo(){
   if(t==="libre")return;
   const h=TIPOS[t], c=min(S.cierra), a=((c+h*60)%1440);
   S.abre=String(Math.floor(a/60)).padStart(2,"0")+":"+String(a%60).padStart(2,"0");
-  $("#s-abre").value=S.abre; S.tipo=t; guardar(); pintar();
+  $("#s-abre").value=S.abre; S.tipo=t; guardar(); pintar(); pintarListaComidas();
 }
 function pintarCafe(){
   const d=dia(), c=d.cafe||0;
@@ -496,9 +523,14 @@ function pintarAgua(){
   $("#vasos").innerHTML=h;
 }
 function pintarChecks(){
-  const d=dia();
-  [["#k-creatina","creatina"],["#k-batido","batido"],["#k-entreno","entreno"]].forEach(([s,k])=>
-    $(s).classList.toggle("on",!!d[k]));
+  const d=dia(), m=S.mods||{};
+  let algo=false;
+  [["#k-creatina","creatina"],["#k-batido","batido"],["#k-entreno","entreno"]].forEach(([s,k])=>{
+    const on=m[k]!==false; $(s).classList.toggle("hide",!on);
+    if(on){algo=true; $(s).classList.toggle("on",!!d[k]);}
+  });
+  $("#c-deldia").classList.toggle("hide",!algo);
+  $("#t-deldia").classList.toggle("hide",!algo);
 }
 function semilla(i,op){
   const d=dia(), c=COMIDAS[i];
@@ -527,21 +559,23 @@ function pintarComidasHoy(){
   let h="";
   COMIDAS.slice(0,3).forEach((c,i)=>{
     const sel=d.com[i]||"";
-    h+='<div class="com'+(i===prox?" prox":"")+'"><span class="h">'+c.h+'</span><span class="n">'+
+    const hr=(d.hora&&d.hora[i])||"";
+    h+='<div class="com'+(i===prox?" prox":"")+'"><button class="h'+(hr?" real":"")+'" data-hora="'+i+'">'+
+       esc(hr||c.h)+'</button><span class="n">'+
        c.n.replace("COMIDA","Comida")+'</span><span class="op">';
     c.o.forEach(x=>{const o=x[0];h+='<button data-c="'+i+'" data-o="'+esc(o)+'" class="'+(sel===o?"on":"")+'">'+esc(o)+'</button>';});
     h+='</span></div>';
     const items=d.items[i]||[];
     h+='<div class="detalle">';
     if(!sel&&!items.length)
-      h+='<p class="pista-op">Tocá <b>A</b>, <b>B</b> o <b>C</b> para ver qué comer y tildarlo a medida que comés.</p>';
+      h+='<p class="pista-op">Tocá <b>A</b>, <b>B</b> o <b>C</b> para traer lo sugerido. Después sacá con la × lo que no tengas y agregá lo que falte.</p>';
     {
       items.forEach((x,j)=>{
         h+='<div class="ti'+(x.ck?" on":"")+'"><button class="bx" data-tick="'+i+'_'+j+'">✓</button>'+
            '<span class="nm">'+esc(x.n)+'<em>'+esc(medidaAjustada(x))+'</em></span>'+
            '<button class="kc" data-cant="'+i+'_'+j+'">'+Math.round(x.k*(x.q||1))+' kcal<br>'+
              Math.round(x.p*(x.q||1))+' g prot <span class="lap">✎</span></button>'+
-           (x.ex?'<button class="saca" data-saca="'+i+'_'+j+'">×</button>':'<span class="saca"></span>')+'</div>';
+           '<button class="saca" data-saca="'+i+'_'+j+'">×</button></div>';
       });
       h+='<button class="mas" data-mas="'+i+'">+ Agregar algo que no está en la lista</button></div>';
     }
@@ -567,6 +601,8 @@ function pintarListaComidas(){
   let sem=0;
   if(S.inicio){const d0=new Date(S.inicio+"T00:00");if(!isNaN(d0)){const w=Math.floor((Date.now()-d0)/6048e5);sem=w<2?0:(w<4?1:2);}}
   $("#fase-tit").textContent=FASES[sem].t; $("#fase-txt").textContent=FASES[sem].x;
+  const pl2=PLANES.find(x=>x.id===S.plan);
+  $("#menu-plan").textContent=pl2?"· "+pl2.nombre:"";
 }
 function promedio7(campo){
   const hoy=new Date(); const vals=[];
@@ -689,7 +725,7 @@ function pintar(){
 // --- eventos ---
 $$("nav.tabs button").forEach(b=>b.onclick=()=>{
   $$("nav.tabs button").forEach(x=>x.classList.toggle("on",x===b));
-  ["hoy","comidas","peso"].forEach(v=>$("#v-"+v).classList.toggle("hide",v!==b.dataset.v));
+  ["hoy","comidas","peso","ajustes"].forEach(v=>$("#v-"+v).classList.toggle("hide",v!==b.dataset.v));
   window.scrollTo(0,0);
 });
 const agua=n=>{const d=dia();d.agua=Math.max(0,d.agua+n);guardar();pintarAgua();};
@@ -714,6 +750,8 @@ $("#comidas-hoy").onclick=e=>{
   const sa=e.target.closest("button[data-saca]");
   if(sa){const [i,j]=sa.dataset.saca.split("_").map(Number);
     d.items[i].splice(j,1); guardar(); pintarComidasHoy(); return;}
+  const hr=e.target.closest("button[data-hora]");
+  if(hr){hojaHora(+hr.dataset.hora);return;}
   const ct=e.target.closest("button[data-cant]");
   if(ct){const [i,j]=ct.dataset.cant.split("_").map(Number); hojaCantidad(i,j); return;}
   const ms=e.target.closest("button[data-mas]");
@@ -752,6 +790,37 @@ function hojaCantidad(i,j){
     if(ev.target.closest("[data-si]")){x.q=q;guardar();pintarComidasHoy();w.remove();}
   };
   if(gi)gi.oninput=()=>{const v=parseFloat(gi.value);if(v>0){q=Math.round(v/g[0]*100)/100;pinta();}};
+}
+function hojaHora(i){
+  const d=dia(), c=COMIDAS[i], actual=(d.hora&&d.hora[i])||c.h;
+  const w=document.createElement("div"); w.className="hoja";
+  w.innerHTML='<div class="pan" style="max-height:none">'+
+    '<div style="font-weight:800;font-size:18px;padding:4px 2px 2px">Hora de la '+esc(c.n.toLowerCase())+'</div>'+
+    '<p class="resu" style="margin:0 0 10px">Prevista a las '+esc(c.h)+'. Poné la hora real si comiste a otra.</p>'+
+    '<input id="hh" type="time" value="'+esc(actual)+'" style="font-size:20px;text-align:center">'+
+    '<div class="btns" style="margin-top:12px"><button class="btn gris" style="flex:1" data-no>Cancelar</button>'+
+    '<button class="btn" style="flex:1" data-si>Guardar</button></div>'+
+    '<div class="btns" style="margin-top:9px"><button class="btn gris" style="flex:1;color:var(--teal);border-color:var(--teal)" data-ult>Guardar y marcar como última comida</button></div>'+
+    (d.hora&&d.hora[i]?'<div class="cerrar" data-reset>Volver a la hora prevista</div>':'')+
+    '</div>';
+  document.body.appendChild(w);
+  const inp=w.querySelector("#hh");
+  const grabar=(tambienUltima)=>{
+    const v=inp.value; if(!v)return;
+    d.hora[i]=v;
+    if(tambienUltima){
+      const n=new Date(), [hh,mm]=v.split(":").map(Number);
+      const f=new Date(n.getFullYear(),n.getMonth(),n.getDate(),hh,mm,0);
+      S.ultima=f.toISOString(); sincroEdit();
+    }
+    guardar(); pintarComidasHoy(); pintarEstado(); pintarEtapas(); w.remove();
+  };
+  w.onclick=ev=>{
+    if(ev.target===w||ev.target.closest("[data-no]")){w.remove();return;}
+    if(ev.target.closest("[data-reset]")){delete d.hora[i];guardar();pintarComidasHoy();w.remove();return;}
+    if(ev.target.closest("[data-ult]")){grabar(true);return;}
+    if(ev.target.closest("[data-si]")){grabar(false);}
+  };
 }
 function abrirHoja(i){
   const w=document.createElement("div"); w.className="hoja";
@@ -832,13 +901,21 @@ $("#b-nueva").onclick=()=>hojaSimple("Agregar persona",
     nom=(nom||"").trim().slice(0,24); if(!nom)return;
     const k="mm16x8v1_"+Date.now().toString(36);
     PERF.lista.push({n:nom,k:k}); PERF.act=k; guardarPerf();
-    try{localStorage.setItem(k,JSON.stringify(Object.assign(fresco(),{plan:"libre",inicio:hoyK()})));}catch(e){}
+    try{localStorage.setItem(k,JSON.stringify(Object.assign(fresco(),{plan:"libre",inicio:hoyK(),mods:{creatina:false,batido:false,entreno:true}})));}catch(e){}
     location.reload();
   },"Crear");
 $("#b-borrar").onclick=()=>hojaSimple("Empezar de cero",
   '<p style="margin:0;font-size:15.5px">Esto borra todos los días, el peso y la cintura de <b>'+esc(nombrePerf())+
   '</b>. No se puede deshacer.</p><p class="resu" style="margin:9px 0 0">Si querés guardarlos antes, cerrá esto y usá Copiar respaldo.</p>',
   ()=>{try{localStorage.removeItem(KEY);}catch(e){} location.reload();},"Borrar todo",true);
+function pintarMods(){
+  const m=S.mods||{};
+  $$("button[data-mod]").forEach(b=>b.classList.toggle("on",m[b.dataset.mod]!==false));
+}
+$$("button[data-mod]").forEach(b=>b.onclick=()=>{
+  S.mods=S.mods||{}; S.mods[b.dataset.mod]=!(S.mods[b.dataset.mod]!==false);
+  guardar(); pintarMods(); pintarChecks();
+});
 $("#b-renom").onclick=()=>hojaSimple("Cambiar nombre",
   '<input type="text" maxlength="24" value="'+esc(nombrePerf())+'">',
   nom=>{nom=(nom||"").trim().slice(0,24); if(!nom)return;
@@ -896,12 +973,13 @@ try{Object.values(S.dias||{}).forEach(d=>{
 if(!S.inicio)S.inicio=hoyK();
 aj("#s-abre","abre");
 $("#s-cierra").value=S.cierra;
-$("#s-cierra").onchange=()=>{S.cierra=$("#s-cierra").value;guardar();aplicarTipo();pintar();};
+const ponerCierre=()=>{const v=$("#s-cierra").value;if(!v)return;S.cierra=v;guardar();aplicarTipo();pintar();};
+$("#s-cierra").onchange=ponerCierre; $("#s-cierra").oninput=ponerCierre;
 $("#s-tipo").value=S.tipo||"16:8";
 $("#s-tipo").onchange=aplicarTipo;
 $("#fila-abre").classList.toggle("hide",(S.tipo||"16:8")!=="libre");
 $("#s-plan").onchange=()=>{usarPlan($("#s-plan").value);pintarComidasHoy();pintarListaComidas();};aj("#s-agua","meta",true);aj("#s-botella","botella",true);aj("#s-kcal","kcal",true);aj("#s-prot","prot",true);aj("#s-inicio","inicio");
-pintarPlanes(); pintarPersonas(); pintar(); pintarListaComidas(); sincroEdit(); guardar();
+pintarPlanes(); pintarPersonas(); pintarMods(); pintar(); pintarListaComidas(); sincroEdit(); guardar();
 setInterval(()=>{try{pintarEstado();pintarEtapas();}catch(e){}},30000);
 
 // El plan vive en datos.json, al lado de este archivo. Si no se puede leer
