@@ -173,6 +173,7 @@ header.top .fecha{font-size:14px;opacity:.78;text-transform:capitalize}
 .ti .kc{font-size:12.5px;color:var(--muted);white-space:nowrap;font-variant-numeric:tabular-nums;text-align:right;padding-top:2px}
 .ti .qt{font-size:12.5px;color:var(--teal);font-weight:700}
 .mas{width:100%;text-align:left;padding:12px 0 4px;color:var(--teal);font-weight:700;font-size:15px}
+.pista-op{margin:2px 0 0;font-size:14px;color:var(--muted)}
 .saca{flex:0 0 26px;color:var(--muted);font-size:19px;text-align:center}
 .hoja{position:fixed;inset:0;background:rgba(20,27,34,.5);z-index:50;display:flex;align-items:flex-end}
 .hoja .pan{background:var(--card);width:100%;max-height:82vh;border-radius:18px 18px 0 0;padding:14px 14px calc(14px + env(safe-area-inset-bottom));display:flex;flex-direction:column}
@@ -525,8 +526,10 @@ function pintarComidasHoy(){
     c.o.forEach(x=>{const o=x[0];h+='<button data-c="'+i+'" data-o="'+esc(o)+'" class="'+(sel===o?"on":"")+'">'+esc(o)+'</button>';});
     h+='</span></div>';
     const items=d.items[i]||[];
-    if(sel||items.length){
-      h+='<div class="detalle">';
+    h+='<div class="detalle">';
+    if(!sel&&!items.length)
+      h+='<p class="pista-op">Tocá <b>A</b>, <b>B</b> o <b>C</b> para ver qué comer y tildarlo a medida que comés.</p>';
+    {
       items.forEach((x,j)=>{
         h+='<div class="ti'+(x.ck?" on":"")+'"><button class="bx" data-tick="'+i+'_'+j+'">✓</button>'+
            '<span class="nm">'+esc(x.n)+(x.q>1?' <span class="qt">×'+x.q+'</span>':'')+'<em>'+esc(x.m)+'</em></span>'+
