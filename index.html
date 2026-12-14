@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Mi plan 16:8</title>
-<meta name="claude:search" content="Aplicacion personal de seguimiento de ayuno intermitente 16:8 para telefono. Muestra si la ventana de comida esta abierta o cerrada con cuenta regresiva, registra vasos de agua hacia una meta diaria, marca creatina y batido de proteina, lista las comidas con cantidades exactas y guarda el peso semanal. Pensada como panel diario de dieta y entrenamiento, se guarda en la pantalla de inicio y funciona sin conexion.">
+<meta name="claude:search" content="Aplicacion personal de seguimiento de ayuno intermitente 16:8 para telefono. Muestra si la ventana de comida esta abierta o cerrada con cuenta regresiva, muestra en que etapa del ayuno esta el cuerpo con icono y barra de progreso, registra vasos de agua hacia una meta diaria, marca creatina y batido de proteina, lista las comidas con cantidades exactas y guarda el peso semanal. Pensada como panel diario de dieta y entrenamiento, se guarda en la pantalla de inicio y funciona sin conexion.">
 <style>
 :root{--bg:#F3F6F8;--card:#fff;--ink:#1F2A36;--muted:#5A6977;--line:#DCE3E9;--navy:#2E3C4B;--teal:#13707F;--teal2:#E6F1F2;--orange:#E08A1E;--ok:#2E7D5B}
 @media (prefers-color-scheme:dark){:root{--bg:#141B22;--card:#1E272F;--ink:#E8EEF2;--muted:#9AA8B4;--line:#2E3A45;--navy:#C8D4DC;--teal:#4FB3C0;--teal2:#1B3238}}
@@ -54,6 +54,31 @@ header.top .fecha{font-size:14px;opacity:.78;text-transform:capitalize}
   <div class="barra"><i id="est-barra" style="width:0%"></i></div>
   <div class="linea"><span id="est-a">—</span><span id="est-b">—</span></div>
 </div>
+
+<style>
+.etapas{padding:16px}
+.et-top{display:flex;align-items:center;gap:13px;margin-bottom:4px}
+.et-ico{font-size:34px;line-height:1}
+.et-nom{font-size:19px;font-weight:800}
+.et-hrs{font-size:13.5px;color:var(--muted);font-variant-numeric:tabular-nums}
+.et-txt{font-size:15px;margin:8px 0 0;color:var(--ink)}
+.pista{display:flex;gap:3px;height:12px;margin:14px 0 6px}
+.pista span{background:var(--line);border-radius:3px;overflow:hidden;position:relative}
+.pista span i{position:absolute;inset:0 auto 0 0;background:var(--teal);display:block}
+.pista span.act{outline:2px solid var(--teal);outline-offset:1.5px}
+.ejes{display:flex;justify-content:space-between;font-size:11.5px;color:var(--muted);font-variant-numeric:tabular-nums}
+.nota-et{font-size:12.5px;color:var(--muted);margin:12px 0 0;line-height:1.35}
+.sin-ult{font-size:15px;color:var(--muted);margin:0}
+</style>
+<div class="card etapas" id="c-etapas">
+  <div class="et-top"><span class="et-ico" id="et-ico">🍽️</span>
+    <span><span class="et-nom" id="et-nom">—</span><br><span class="et-hrs" id="et-hrs">—</span></span></div>
+  <p class="et-txt" id="et-txt">—</p>
+  <div class="pista" id="pista"></div>
+  <div class="ejes"><span>0 h</span><span>3</span><span>8</span><span>12</span><span>16</span><span>24 h</span></div>
+  <p class="nota-et">Los tiempos son aproximados y cambian según qué y cuánto comiste y cuánto te movés. Sirven para ubicarte, no son una medición.</p>
+</div>
+<div class="card hide" id="c-sin-ult"><p class="sin-ult">Registrá tu última comida más abajo y acá te voy mostrando en qué etapa del ayuno estás.</p></div>
 
 <style>
 .pizza{background:#FFF4E2;border-color:var(--orange);display:flex;gap:12px;align-items:flex-start}
@@ -275,6 +300,14 @@ const COMIDAS_DEF=[
  {n:"LICUADO VERDE",h:"",r:"1 vaso, va con la comida 3",o:[
   ["—",[["Pepino picado","½ taza (70 g)"],["Manzana verde picada","½ taza (70 g)"],["Lechuga o espinaca","2 puños (40 g)"],["Agua","1 vaso (250 ml)"],["Edulcorante","a gusto"]]]]}
 ];
+const ETAPAS=[
+ [0 ,3 ,"🍽️","Digestión","El cuerpo está usando lo que acabás de comer. La insulina está alta y no se toca la grasa."],
+ [3 ,8 ,"📉","Bajando la insulina","Terminó de absorberse la comida. La insulina cae y el cuerpo pasa al glucógeno del hígado."],
+ [8 ,12,"🔋","Reservas del hígado","El glucógeno se va agotando. Empieza a soltarse grasa para cubrir el hueco."],
+ [12,16,"🔥","Quema de grasa","La grasa pasa a ser el combustible principal. Acá es donde estás la mayoría de las mañanas."],
+ [16,24,"⚡","Cetosis leve","El hígado empieza a fabricar cuerpos cetónicos. Mucha gente nota la cabeza más despejada."],
+ [24,99,"⏳","Ayuno prolongado","Pasaste las 24 horas. Esto ya no es 16:8 y no es lo que estamos haciendo."]
+];
 const FASES_DEF=[
  {t:"SEMANAS 1 Y 2 · SIN LACTOSA",x:"El batido con agua o leche deslactosada. El yogur, deslactosado. El queso en fetas podés dejarlo. Todo lo demás igual."},
  {t:"SEMANAS 3 Y 4 · SIN FERMENTABLES",x:"Si no cambió nada, volvé a la leche normal y sacá cinco: cebolla, manzana verde del licuado, pera, pasas de uva y lentejas."},
@@ -326,6 +359,24 @@ function pintarCafe(){
   const d=dia(), c=d.cafe||0;
   $("#cafe-n").textContent=c;
   $("#cafe-aviso").classList.toggle("hide",c<4);
+}
+function pintarEtapas(){
+  const u=S.ultima?new Date(S.ultima):null;
+  const hay=u&&!isNaN(u);
+  $("#c-etapas").classList.toggle("hide",!hay);
+  $("#c-sin-ult").classList.toggle("hide",hay);
+  if(!hay)return;
+  const h=(Date.now()-u)/36e5;
+  let k=ETAPAS.findIndex(e=>h<e[1]); if(k<0)k=ETAPAS.length-1;
+  const e=ETAPAS[k];
+  $("#et-ico").textContent=e[2];
+  $("#et-nom").textContent=e[3];
+  $("#et-hrs").textContent=hm(h*60)+" sin comer";
+  $("#et-txt").textContent=e[4];
+  $("#pista").innerHTML=ETAPAS.slice(0,5).map((x,i)=>{
+    const dur=x[1]-x[0], llen=Math.max(0,Math.min(1,(h-x[0])/dur))*100;
+    return '<span class="'+(i===k?"act":"")+'" style="flex:'+dur+'"><i style="width:'+llen.toFixed(1)+'%"></i></span>';
+  }).join("");
 }
 function pintarAgua(){
   const d=dia(), meta=S.meta;
@@ -396,7 +447,7 @@ function pintarPeso(){
     pts.map(p=>'<circle cx="'+p[0].toFixed(1)+'" cy="'+p[1].toFixed(1)+'" r="3" fill="'+
     getComputedStyle(document.body).getPropertyValue("--teal")+'"/>').join("");
 }
-function pintar(){pintarEstado();pintarAgua();pintarCafe();pintarChecks();pintarComidasHoy();pintarPeso();}
+function pintar(){pintarEstado();pintarEtapas();pintarAgua();pintarCafe();pintarChecks();pintarComidasHoy();pintarPeso();}
 
 // --- eventos ---
 $$("nav.tabs button").forEach(b=>b.onclick=()=>{
@@ -419,7 +470,7 @@ $("#comidas-hoy").onclick=e=>{
   d.com[i]=d.com[i]===b.dataset.o?"":b.dataset.o;
   guardar(); pintarComidasHoy();
 };
-function fijarUltima(d){S.ultima=d.toISOString();guardar();pintarEstado();sincroEdit();}
+function fijarUltima(d){S.ultima=d.toISOString();guardar();pintarEstado();pintarEtapas();sincroEdit();}
 function sincroEdit(){
   const u=S.ultima?new Date(S.ultima):new Date();
   const p=n=>String(n).padStart(2,"0");
@@ -467,7 +518,7 @@ cargar();
 if(!S.inicio)S.inicio=hoyK();
 aj("#s-abre","abre");aj("#s-cierra","cierra");aj("#s-agua","meta",true);aj("#s-botella","botella",true);aj("#s-inicio","inicio");
 pintar(); pintarListaComidas(); sincroEdit(); guardar();
-setInterval(pintarEstado,30000);
+setInterval(()=>{pintarEstado();pintarEtapas();},30000);
 
 // El plan vive en datos.json, al lado de este archivo. Si no se puede leer
 // (abierto como archivo suelto, sin internet la primera vez) usa el de adentro.
