@@ -251,7 +251,9 @@ header.top .fecha{font-size:14px;opacity:.78;text-transform:capitalize}
 .pista-op{margin:2px 0 0;font-size:14px;color:var(--muted)}
 .aviso-com{margin:10px 0 0;padding:11px 13px;border-radius:11px;background:#FFF4E2;
   border-left:4px solid var(--orange);font-size:14.5px;color:#7A4A0C}
-@media (prefers-color-scheme:dark){.aviso-com{background:#33261160;color:#F0C892}}
+.aviso-com.leve{background:#FFFAF2;border-left-color:#E8B468;color:#8A5E22}
+@media (prefers-color-scheme:dark){.aviso-com{background:#33261160;color:#F0C892}
+  .aviso-com.leve{background:#2C241840;color:#E3C79B;border-left-color:#8A6A3A}}
 .todos{width:100%;margin-top:10px;padding:12px;border-radius:12px;background:var(--ok);color:#fff;font-weight:700;font-size:15.5px}
 .todos:active{opacity:.75}
 .saca{flex:0 0 26px;color:var(--muted);font-size:19px;text-align:center}
@@ -879,19 +881,21 @@ function pintarComidasHoy(){
       if(items.length){
         const [ak,ap]=armado(i), [rk,rp]=refComida(i);
         if(rk>0){
-          const dif=ak-rk;
-          if(dif>Math.max(80,rk*0.15))
-            {const resto=S.kcal>0?Math.round(S.kcal-armadoDia()[0]):null;
-             h+='<p class="aviso-com">Esta comida va <b>'+Math.round(dif)+' kcal arriba</b> de lo previsto '+
-               '('+Math.round(ak)+' contra '+Math.round(rk)+').'+
+          const dif=ak-rk, ya=(items||[]).some(x=>x.ck);
+          if(dif>25){                                   // te pasaste: siempre se avisa
+            const fuerte=dif>Math.max(80,rk*0.15);
+            const resto=S.kcal>0?Math.round(S.kcal-armadoDia()[0]):null;
+            h+='<p class="aviso-com'+(fuerte?'':' leve')+'">Esta comida va <b>'+Math.round(dif)+
+               ' kcal arriba</b> de lo previsto ('+Math.round(ak)+' contra '+Math.round(rk)+').'+
                (resto===null?' Si no querés pasarte, sacá o achicá algo.'
                 : (resto>0?' Te quedan <b>'+resto+' kcal</b> para el resto del día.'
-                         : ' Con esto ya te pasaste <b>'+Math.abs(resto)+' kcal</b> del día.'))+'</p>';}
-          else{
-            const ya=(items||[]).some(x=>x.ck);
+                         : ' Con esto ya te pasaste <b>'+Math.abs(resto)+' kcal</b> del día.'))+'</p>';
+          }else{
+            const cerca=Math.abs(dif)<=25;
             h+='<p class="resu" style="margin:8px 0 0">Armada: '+Math.round(ak)+' kcal · '+unDec(ap)+
-               ' g de proteína. '+(ya?'Previsto para esta comida: ':'Te conviene llegar a unas ')+
-               Math.round(rk)+' kcal.</p>';}
+               ' g de proteína. '+(cerca?'Justo en lo previsto para esta comida ('+Math.round(rk)+' kcal).'
+                 :(ya?'Previsto para esta comida: ':'Te conviene llegar a unas ')+Math.round(rk)+' kcal.')+'</p>';
+          }
         }
         const faltan=items.filter(x=>!x.ck).length;
         if(faltan===items.length)
@@ -1189,7 +1193,11 @@ function cantTxt(n,pal){
 function medidaAjustada(x){
   const q=x.q||1; if(Math.abs(q-1)<0.01)return x.m;
   const u=unidadDe(x.m), g=gramosDe(x.m);
-  if(u)return cantTxt(u[0]*q,u[1])+(g?" ("+Math.round(g[0]*q)+" "+g[1]+")":"");
+  if(u){
+    const nu=u[0]*q, redondo=Math.abs(nu*2-Math.round(nu*2))<0.02;   // entero o medio
+    if(g&&!redondo)return Math.round(g[0]*q)+" "+g[1];               // 110 g, no 0,73 palmas
+    return cantTxt(nu,u[1])+(g?" ("+Math.round(g[0]*q)+" "+g[1]+")":"");
+  }
   const nq=(Math.round(q*100)/100).toString().replace(".",",");
   return g ? x.m+" → "+Math.round(g[0]*q)+" "+g[1] : x.m+" ×"+nq;
 }
