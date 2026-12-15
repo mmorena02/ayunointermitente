@@ -177,21 +177,28 @@ header.top .fecha{font-size:14px;opacity:.78;text-transform:capitalize}
 .chk .hh{flex:0 0 auto;font-size:15px;font-weight:700;color:var(--teal);font-variant-numeric:tabular-nums;border:1.5px solid var(--line);border-radius:10px;padding:7px 10px}
 </style>
 <style>
-.cafe{display:flex;align-items:center;justify-content:space-between;gap:12px}
-.cafe .n{font-size:30px;font-weight:800;font-variant-numeric:tabular-nums}
-.cafe .n small{font-size:15px;font-weight:600;color:var(--muted)}
+.beb{display:flex;align-items:center;gap:9px;padding:10px 0;border-bottom:1px solid var(--line)}
+.beb b{flex:1;font-size:16.5px;line-height:1.2}
+.beb b span{display:block;font-size:12.5px;color:var(--muted);font-weight:600}
+.beb .n{font-size:25px;font-weight:800;font-variant-numeric:tabular-nums;min-width:30px;text-align:right}
+.beb button{width:42px;height:42px;border-radius:12px;border:1.5px solid var(--line);background:var(--card);
+  font-size:21px;font-weight:700;color:var(--ink);line-height:1;flex:0 0 auto}
+.beb button.mas{background:var(--teal);border-color:var(--teal);color:#fff}
+.beb.dulce{border-bottom:0;border-top:1px solid var(--line);margin-top:2px}
+.beb.dulce b{font-size:15.5px}
 </style>
-<h2 class="tit">CAFÉ O TÉ SIN AZÚCAR</h2>
-<div class="card">
-  <div class="cafe">
-    <div><span class="n" id="cafe-n">0</span><small> hoy</small>
-      <p class="resu" style="margin:2px 0 0">Negro o con edulcorante. No rompe el ayuno y no cuenta como agua.</p></div>
-    <div class="btns" style="flex:0 0 150px">
-      <button class="btn gris" id="b-cafe-menos">−</button>
-      <button class="btn" id="b-cafe-mas">+ 1</button>
-    </div>
-  </div>
-  <p class="resu hide" id="cafe-aviso" style="margin:10px 0 0;color:var(--orange)">Van varios en ayunas. Si te cae pesado al estómago, ahí tenés un sospechoso.</p>
+<h2 class="tit">CAFÉ, TÉ Y MATE SIN AZÚCAR</h2>
+<div class="card" id="c-beb">
+  <div class="beb"><b>Café</b><span class="n" id="n-cafe">0</span>
+    <button data-beb="cafe" data-d="-1">−</button><button class="mas" data-beb="cafe" data-d="1">+</button></div>
+  <div class="beb"><b>Té</b><span class="n" id="n-te">0</span>
+    <button data-beb="te" data-d="-1">−</button><button class="mas" data-beb="te" data-d="1">+</button></div>
+  <div class="beb"><b>Mate</b><span class="n" id="n-mate">0</span>
+    <button data-beb="mate" data-d="-1">−</button><button class="mas" data-beb="mate" data-d="1">+</button></div>
+  <div class="beb dulce"><b>Con stevia o edulcorante<span id="beb-de"></span></b><span class="n" id="n-dulce">0</span>
+    <button data-beb="dulce" data-d="-1">−</button><button class="mas" data-beb="dulce" data-d="1">+</button></div>
+  <p class="resu" style="margin:10px 0 0">Solos o con edulcorante no rompen el ayuno, y no cuentan como agua.</p>
+  <p class="resu hide" id="cafe-aviso" style="margin:8px 0 0;color:var(--orange)">Van varios en ayunas. Si te cae pesado al estómago, ahí tenés un sospechoso.</p>
 </div>
 
 <h2 class="tit" id="t-deldia">DEL DÍA</h2>
@@ -598,7 +605,7 @@ function moverDia(n){
   VER=(k===hoyK())?null:k;
   pintar();
 }
-function dia(){const k=verK();if(!S.dias[k])S.dias[k]={agua:0,cafe:0,creatina:false,batido:false,entreno:false,com:{},items:{},hora:{},horaM:{}};if(!S.mods)S.mods={creatina:true,batido:true,entreno:true};
+function dia(){const k=verK();if(!S.dias[k])S.dias[k]={agua:0,cafe:0,te:0,mate:0,dulce:0,creatina:false,batido:false,entreno:false,com:{},items:{},hora:{},horaM:{}};if(!S.mods)S.mods={creatina:true,batido:true,entreno:true};
   const d=S.dias[k];if(!d.items)d.items={};if(!d.com)d.com={};if(!d.hora)d.hora={};return d;}
 const min=t=>{const[a,b]=t.split(":").map(Number);return a*60+b;};
 const hm=m=>{m=Math.max(0,Math.round(m));return Math.floor(m/60)+" h "+String(m%60).padStart(2,"0")+" min";};
@@ -682,10 +689,14 @@ function aplicarTipo(){
   S.abre=String(Math.floor(a/60)).padStart(2,"0")+":"+String(a%60).padStart(2,"0");
   $("#s-abre").value=S.abre; S.tipo=t; guardar(); pintar(); pintarListaComidas();
 }
+const BEBIDAS=["cafe","te","mate"];
+const totalBeb=d=>BEBIDAS.reduce((a,k)=>a+(d[k]||0),0);
 function pintarCafe(){
-  const d=dia(), c=d.cafe||0;
-  $("#cafe-n").textContent=c;
-  $("#cafe-aviso").classList.toggle("hide",c<4);
+  const d=dia(), tot=totalBeb(d);
+  BEBIDAS.forEach(k=>{$("#n-"+k).textContent=d[k]||0;});
+  $("#n-dulce").textContent=d.dulce||0;
+  $("#beb-de").textContent = !tot ? "ninguna todavía" : (tot===1?"de 1 taza":"de las "+tot+" tazas");
+  $("#cafe-aviso").classList.toggle("hide",(d.cafe||0)<4);
 }
 function pintarEtapas(){
   if(!esHoy())return;
@@ -1106,8 +1117,14 @@ const agua=n=>{const d=dia();d.agua=Math.max(0,d.agua+n);guardar();pintarAgua();
 $("#b-agua250").onclick=()=>agua(250);
 $("#b-agua-bot").onclick=()=>agua(S.botella);
 $("#b-agua-libre").onclick=()=>{const v=parseInt($("#agua-libre").value,10);if(v>0){agua(v);$("#agua-libre").value="";}};
-$("#b-cafe-mas").onclick=()=>{const d=dia();d.cafe=(d.cafe||0)+1;guardar();pintarCafe();};
-$("#b-cafe-menos").onclick=()=>{const d=dia();d.cafe=Math.max(0,(d.cafe||0)-1);guardar();pintarCafe();};
+$("#c-beb").onclick=ev=>{
+  const b=ev.target.closest("button[data-beb]"); if(!b)return;
+  const d=dia(), k=b.dataset.beb, p=+b.dataset.d;
+  d[k]=Math.max(0,(d[k]||0)+p);
+  if(k!=="dulce"){ if((d.dulce||0)>totalBeb(d))d.dulce=totalBeb(d); }
+  else { d.dulce=Math.min(d.dulce,totalBeb(d)); }
+  guardar(); pintarCafe();
+};
 $("#b-agua-menos").onclick=()=>agua(-250);
 [["#k-creatina","creatina"],["#k-batido","batido"],["#k-entreno","entreno"]].forEach(([s,k])=>
   $(s).onclick=ev=>{
@@ -1651,7 +1668,7 @@ $("#b-sacar").onclick=()=>{
 $("#s-persona").onchange=()=>{PERF.act=$("#s-persona").value;guardarPerf();location.reload();};
 
 $("#b-planilla").onclick=async()=>{
-  const cab=["Fecha","Kcal","Proteina g","Agua ml","Cafe","Creatina","Batido","Entreno","Minutos","Gasto estimado","Peso kg","Cintura cm","Horarios","Comido"];
+  const cab=["Fecha","Kcal","Proteina g","Agua ml","Cafe","Te","Mate","Con stevia","Creatina","Batido","Entreno","Minutos","Gasto estimado","Peso kg","Cintura cm","Horarios","Comido"];
   const pesos={},cints={}; S.pesos.forEach(p=>{if(p.kg!==undefined)pesos[p.f]=p.kg;if(p.cm!==undefined)cints[p.f]=p.cm;});
   const fechas=[...new Set([...Object.keys(S.dias),...Object.keys(pesos),...Object.keys(cints)])].sort();
   const si=b=>b?"si":"no";
@@ -1659,7 +1676,7 @@ $("#b-planilla").onclick=async()=>{
     const d=S.dias[f]||{}; let k=0,p=0; const nom=[];
     Object.values(d.items||{}).forEach(arr=>(arr||[]).forEach(x=>{
       if(x.ck){k+=x.k*(x.q||1);p+=x.p*(x.q||1);nom.push(x.n+(x.q>1?" x"+x.q:""));}}));
-    return [f,Math.round(k),Math.round(p),d.agua||0,d.cafe||0,si(d.creatina),si(d.batido),si(d.entreno),
+    return [f,Math.round(k),Math.round(p),d.agua||0,d.cafe||0,d.te||0,d.mate||0,d.dulce||0,si(d.creatina),si(d.batido),si(d.entreno),
             d.entreno?(d.min||70):"", d.entreno?gastoEstim(d.min||70):"",
             pesos[f]!==undefined?String(pesos[f]).replace(".",","):"",
             cints[f]!==undefined?String(cints[f]).replace(".",","):"",
