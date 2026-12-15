@@ -316,9 +316,14 @@ svg.ic{width:1em;height:1em;flex:0 0 auto;vertical-align:-.13em}
 .com .n .sub{display:flex;align-items:baseline;flex-wrap:wrap;gap:5px;margin-top:3px;
   font-size:12.5px;font-variant-numeric:tabular-nums}
 .com .n .sub em{font-style:normal;font-weight:700;color:var(--teal)}
-.com .n .sub em::before{content:"· ";color:var(--muted);font-weight:400}
+.com .n .sub em{margin-left:3px}
 .com .op{display:flex;gap:6px}
-.com .op button{width:31px;height:31px;border-radius:9px;border:1.5px solid var(--line);font-weight:700;color:var(--muted);font-size:14px;padding:0}
+.com .op button{width:33px;min-height:33px;border-radius:9px;border:1.5px solid var(--line);
+  font-weight:700;color:var(--muted);font-size:14px;padding:3px 0 2px;line-height:1.05}
+.com .op button em{display:block;font-style:normal;font-size:9px;font-weight:600;opacity:.65;
+  font-variant-numeric:tabular-nums;margin-top:1px}
+.com .op button.justo{border-color:var(--teal);color:var(--teal)}
+.com .op button.justo em{opacity:.85}
 .com .op{gap:4px;flex:0 0 auto;padding-top:1px}
 .ti{display:flex;align-items:flex-start;gap:11px;padding:10px 0;border-bottom:1px solid var(--line);width:100%;text-align:left}
 .ti .bx{width:26px;height:26px;flex:0 0 26px;border:2.5px solid var(--line);border-radius:8px;display:grid;place-items:center;font-size:16px;color:transparent;margin-top:1px}
@@ -351,6 +356,8 @@ i.gr.g3,b.g3{background:#C98A2B} i.gr.g4,b.g4{background:#B25B8E}
 .aviso-com{margin:10px 0 0;padding:11px 13px;border-radius:11px;background:#FFF4E2;
   border-left:4px solid var(--orange);font-size:14.5px;color:#7A4A0C}
 .aviso-com.leve{background:#FFFAF2;border-left-color:#E8B468;color:#8A5E22}
+.acomodar{display:inline-block;margin-top:7px;padding:7px 12px;border-radius:9px;
+  border:1.5px solid currentColor;color:inherit;font-weight:700;font-size:13.5px;background:transparent}
 @media (prefers-color-scheme:dark){.aviso-com{background:#33261160;color:#F0C892}
   .aviso-com.leve{background:#2C241840;color:#E3C79B;border-left-color:#8A6A3A}}
 .todos{width:100%;margin-top:10px;padding:12px;border-radius:12px;background:var(--ok);color:#fff;font-weight:700;font-size:15.5px}
@@ -1119,7 +1126,15 @@ function pintarComidasHoy(){
        '<span class="sub"><button class="h'+(hr?" real":"")+'" data-hora="'+i+'">'+esc(hr||c.h||"—")+'</button>'+
        (arm[0]>0?'<em>'+Math.round(arm[0])+' kcal · '+unDec(arm[1])+' g prot</em>':'')+
        '</span></span><span class="op">';
-    c.o.forEach(x=>{const o=x[0];h+='<button data-c="'+i+'" data-o="'+esc(o)+'" class="'+(sel===o?"on":"")+'">'+esc(o)+'</button>';});
+    const rkOp=refComida(i)[0];
+    let mejor=null, mejorD=1e9;
+    c.o.forEach(x=>{const t=(x[1]||[]).reduce((a,it)=>a+it[2],0);
+      if(rkOp>0&&t>0&&Math.abs(t-rkOp)<mejorD){mejorD=Math.abs(t-rkOp);mejor=x[0];}});
+    c.o.forEach(x=>{
+      const o=x[0], tot=(x[1]||[]).reduce((a,it)=>a+it[2],0);
+      const cls=(sel===o?"on ":"")+(rkOp>0&&o===mejor?"justo":"");
+      h+='<button data-c="'+i+'" data-o="'+esc(o)+'" class="'+cls.trim()+'">'+esc(o)+
+         (tot>0?'<em>'+Math.round(tot)+'</em>':'')+'</button>';});
     h+='</span></div>';
     const items=d.items[i]||[];
     h+='<div class="detalle">';
@@ -1161,7 +1176,8 @@ function pintarComidasHoy(){
                ' kcal arriba</b> de lo previsto ('+Math.round(ak)+' contra '+Math.round(rk)+').'+
                (resto===null?' Si no querés pasarte, sacá o achicá algo.'
                 : (resto>0?' Te quedan <b>'+resto+' kcal</b> para el resto del día.'
-                         : ' Con esto ya te pasaste <b>'+Math.abs(resto)+' kcal</b> del día.'))+'</p>';
+                         : ' Con esto ya te pasaste <b>'+Math.abs(resto)+' kcal</b> del día.'))+
+               ' <button class="acomodar" data-acomodar="'+i+'">Acomodar a '+Math.round(rk)+' kcal</button></p>';
           }else{
             const cerca=Math.abs(dif)<=25;
             h+='<p class="resu" style="margin:8px 0 0">Armada: '+Math.round(ak)+' kcal · '+unDec(ap)+
@@ -1785,6 +1801,17 @@ $("#comidas-hoy").onclick=e=>{
     if(d.com[i]===op.dataset.o){d.com[i]="";d.items[i]=(d.items[i]||[]).filter(x=>x.ex);}
     else{d.com[i]=op.dataset.o;semilla(i,op.dataset.o);}
     guardar();pintarComidasHoy();return;}
+  const ac=e.target.closest("[data-acomodar]");
+  if(ac){
+    const i=+ac.dataset.acomodar, arr=d.items[i]||[];
+    const ak=armado(i)[0], rk=refComida(i)[0];
+    if(ak>0&&rk>0&&arr.length){
+      const f=rk/ak;
+      arr.forEach(x=>{x.q=Math.max(0.1,Math.round((x.q||1)*f*100)/100);});
+      guardar(); pintarComidasHoy(); pintarEstado(); pintarEtapas();
+    }
+    return;
+  }
   const tk=e.target.closest("button[data-tick]");
   if(tk){const [i,j]=tk.dataset.tick.split("_").map(Number);
     const x=d.items[i][j]; x.ck=!x.ck;
