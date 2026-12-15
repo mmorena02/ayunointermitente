@@ -356,6 +356,8 @@ i.gr.g3,b.g3{background:#C98A2B} i.gr.g4,b.g4{background:#B25B8E}
 .aviso-com{margin:10px 0 0;padding:11px 13px;border-radius:11px;background:#FFF4E2;
   border-left:4px solid var(--orange);font-size:14.5px;color:#7A4A0C}
 .aviso-com.leve{background:#FFFAF2;border-left-color:#E8B468;color:#8A5E22}
+.aviso-com.prot,.aviso-com.corta{background:#EAF3F3;border-left-color:var(--teal);color:#15595B}
+@media (prefers-color-scheme:dark){.aviso-com.prot,.aviso-com.corta{background:#17343560;color:#A8D8D6}}
 .acomodar{display:inline-block;margin-top:7px;padding:7px 12px;border-radius:9px;
   border:1.5px solid currentColor;color:inherit;font-weight:700;font-size:13.5px;background:transparent}
 @media (prefers-color-scheme:dark){.aviso-com{background:#33261160;color:#F0C892}
@@ -1177,12 +1179,30 @@ function pintarComidasHoy(){
                (resto===null?' Si no querés pasarte, sacá o achicá algo.'
                 : (resto>0?' Te quedan <b>'+resto+' kcal</b> para el resto del día.'
                          : ' Con esto ya te pasaste <b>'+Math.abs(resto)+' kcal</b> del día.'))+
-               ' <button class="acomodar" data-acomodar="'+i+'">Acomodar a '+Math.round(rk)+' kcal</button></p>';
+               ' <button class="acomodar" data-acomodar="'+i+'">Acomodar a '+Math.round(rk)+' kcal'+
+               (refComida(i)[1]>0?' y '+Math.round(refComida(i)[1])+' g':'')+'</button></p>';
           }else{
             const cerca=Math.abs(dif)<=25;
             h+='<p class="resu" style="margin:8px 0 0">Armada: '+Math.round(ak)+' kcal · '+unDec(ap)+
                ' g de proteína. '+(cerca?'Justo en lo previsto para esta comida ('+Math.round(rk)+' kcal).'
                  :(ya?'Previsto para esta comida: ':'Te conviene llegar a unas ')+Math.round(rk)+' kcal.')+'</p>';
+            // también avisa si te quedás corto: el objetivo es llegar, no solo no pasarse
+            if(dif < -Math.max(50,rk*0.15) && (items||[]).length)
+              h+='<p class="aviso-com corta">Esta comida va <b>'+Math.round(-dif)+' kcal por debajo</b> de lo previsto'+
+                 ' ('+Math.round(ak)+' contra '+Math.round(rk)+'). Comer de menos acá te deja con hambre después.'+
+                 ' <button class="acomodar" data-acomodar="'+i+'">Acomodar a '+Math.round(rk)+' kcal'+
+                 (rk2(i)>0?' y '+Math.round(rk2(i))+' g':'')+'</button></p>';
+          }
+          // la proteína también se mira, aunque las kcal estén bien
+          const rp2=refComida(i)[1];
+          if(rp2>0&&ap<rp2*0.75&&ak>0){
+            const falta=Math.round(rp2-ap);
+            const hayProt=(items||[]).some(x=>x.k>0&&x.p/x.k*100>=7);
+            h+='<p class="aviso-com prot">Le faltan <b>'+falta+' g de proteína</b> ('+unDec(ap)+
+               ' de '+Math.round(rp2)+').'+
+               (hayProt?' Podés subir lo que ya tenés con el botón.'
+                      :' No hay ninguna fuente de proteína acá: sumá huevo, atún, pollo o queso.')+
+               (hayProt?' <button class="acomodar" data-acomodar="'+i+'">Acomodar</button>':'')+'</p>';
           }
         }
         const faltan=items.filter(x=>!x.ck).length;
@@ -1559,6 +1579,44 @@ function pintarAyunoSem(){
     "</b> en promedio"+(r[1]>1?" (entre "+hhm(r[2])+" y "+hhm(r[3])+")":"")+
     ". Lo que cuenta es el promedio, no clavar 16 h todos los días.";
 }
+// Acomoda una comida a sus kcal y, si se puede, también a su proteína:
+// sube lo que tiene proteína y baja lo que no, en vez de achicar todo por igual.
+function acomodarComida(i){
+  const d=dia(), arr=(d.items[i]||[]).filter(x=>x.k>0);
+  if(!arr.length)return;
+  const rk=refComida(i)[0], rp=refComida(i)[1];
+  const ak=arr.reduce((a,x)=>a+x.k*(x.q||1),0);
+  if(!(ak>0&&rk>0))return;
+  const dens=x=>x.k>0?x.p/x.k*100:0;
+  const prot=arr.filter(x=>dens(x)>=7), resto=arr.filter(x=>dens(x)<7);
+  let fp=rk/ak, fr=fp;                                    // por defecto, un solo factor
+  if(rp>0&&prot.length&&resto.length){
+    const Kp=prot.reduce((a,x)=>a+x.k*(x.q||1),0), Pp=prot.reduce((a,x)=>a+x.p*(x.q||1),0);
+    const Kr=resto.reduce((a,x)=>a+x.k*(x.q||1),0), Pr=resto.reduce((a,x)=>a+x.p*(x.q||1),0);
+    const D=Kp*Pr-Pp*Kr;
+    if(Math.abs(D)>1){
+      let a=(rk*Pr-rp*Kr)/D, b=(rp*Kp-rk*Pp)/D;
+      a=Math.min(4,Math.max(.25,a)); b=Math.min(3,Math.max(.15,b));
+      // si con esos topes las kcal quedan cortas o pasadas, ajusta el resto
+      if(Kr>0){
+        const bb=(rk-Kp*a)/Kr;
+        if(bb>=.15&&bb<=3) b=bb;
+        else { b=Math.min(3,Math.max(.15,bb));
+               const aa=(rk-Kr*b)/Kp; if(aa>=.25&&aa<=4) a=aa; }
+      }
+      fp=a; fr=b;
+    }
+  }
+  arr.forEach(x=>{
+    let q=(x.q||1)*(dens(x)>=7?fp:fr);
+    const g=gramosDe(medidaRef(x));
+    if(g){ q=Math.max(5,Math.round(g[0]*q/5)*5)/g[0]; }
+    else { q=Math.max(0.25,Math.round(q*4)/4); }
+    x.q=Math.round(q*1000)/1000;
+  });
+  guardar(); pintarComidasHoy(); pintarEstado(); pintarEtapas();
+}
+const rk2=i=>refComida(i)[1];
 function pintarSug(){
   const c=$("#c-sug"), t=$("#t-sug"); if(!c)return;
   const d=dia();
@@ -1805,22 +1863,7 @@ $("#comidas-hoy").onclick=e=>{
   if(ac){
     const i=+ac.dataset.acomodar, arr=d.items[i]||[];
     const ak=armado(i)[0], rk=refComida(i)[0];
-    if(ak>0&&rk>0&&arr.length){
-      const f=rk/ak;
-      arr.forEach(x=>{
-        if(!(x.k>0))return;                       // lo que no aporta calorías queda igual
-        let q=(x.q||1)*f;
-        const g=gramosDe(medidaRef(x));
-        if(g){                                    // redondeo a 5 g, que es lo que se puede pesar
-          const gr=Math.max(5,Math.round(g[0]*q/5)*5);
-          q=gr/g[0];
-        }else{
-          q=Math.max(0.25,Math.round(q*4)/4);     // sin peso, a cuartos
-        }
-        x.q=Math.round(q*1000)/1000;
-      });
-      guardar(); pintarComidasHoy(); pintarEstado(); pintarEtapas();
-    }
+    acomodarComida(i);
     return;
   }
   const tk=e.target.closest("button[data-tick]");
