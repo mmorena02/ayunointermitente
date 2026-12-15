@@ -378,6 +378,16 @@ i.gr.g3,b.g3{background:#C98A2B} i.gr.g4,b.g4{background:#B25B8E}
 .com.prox{background:var(--teal2);margin:0 -16px;padding:13px 16px}
 .com.prox .n .tl::after{content:"ahora";color:#fff;background:var(--teal);font-weight:700;
   font-size:10.5px;letter-spacing:.6px;padding:3px 7px;border-radius:20px;margin-left:2px}
+.bloq{border-bottom:1px solid var(--line)}
+.bloq:last-child{border-bottom:0}
+.bloq .com{border-bottom:0;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.bloq:not(.ab) .detalle{display:none}
+.com .chev{flex:0 0 auto;align-self:center;color:var(--muted);font-size:13px;padding:0 1px 0 3px;
+  transition:transform .18s}
+.bloq.ab .com .chev{transform:rotate(180deg);color:var(--teal)}
+.com .n .sub i.est{font-style:normal;font-size:11.5px;font-weight:600;color:var(--muted);
+  background:var(--line);border-radius:6px;padding:1px 6px}
+.bloq.ab .com .n .sub i.est{background:var(--teal2);color:var(--teal)}
 .detalle{padding:2px 0 12px}
 .detalle table{width:100%;border-collapse:collapse;font-size:15px}
 .detalle td{padding:6px 0;border-bottom:1px solid var(--line)}
@@ -1112,6 +1122,7 @@ function pintarTotales(){
       : 'Ya estás <b>'+Math.abs(Math.round(resta))+' kcal arriba</b> de tu meta del día. Si querés compensar, achicá las comidas que te faltan.';
   } else el.classList.add("hide");
 }
+let ABIERTA=-1;            // que comida esta desplegada; -1 = todas cerradas
 function pintarComidasHoy(){
   const d=dia(), n=new Date(), ahora=n.getHours()*60+n.getMinutes();
   let prox=-1;
@@ -1123,10 +1134,16 @@ function pintarComidasHoy(){
     const hr=(d.hora&&d.hora[i])||"";
     const nom=c.n.replace("COMIDA","Comida").replace("MERIENDA","Merienda").replace("ALMUERZO","Almuerzo").replace("CENA","Cena").replace("PICOTEO","Picoteo");
     const arm=armado(i);
+    const its0=d.items[i]||[], tk0=its0.filter(x=>x.ck).length;
+    const paso0=esHoy()&&c.h&&ahora>min(c.h)+75;      // ya se le paso el horario
+    const est0=its0.length?(tk0===its0.length?"\u2713 todo":tk0+" de "+its0.length)
+                          :(paso0?"sin anotar":"");
+    h+='<div class="bloq'+(ABIERTA===i?" ab":"")+'" data-bloq="'+i+'">';
     h+='<div class="com'+(i===prox?" prox":"")+'"><span class="n">'+
        '<span class="tl"><svg class="ic mic"><use href="#i-'+icoComida(c.n)+'"/></svg>'+esc(nom)+'</span>'+
        '<span class="sub"><button class="h'+(hr?" real":"")+'" data-hora="'+i+'">'+esc(hr||c.h||"—")+'</button>'+
        (arm[0]>0?'<em>'+Math.round(arm[0])+' kcal · '+unDec(arm[1])+' g prot</em>':'')+
+       (est0?'<i class="est">'+est0+'</i>':'')+
        '</span></span><span class="op">';
     const rkOp=refComida(i)[0];
     let mejor=null, mejorD=1e9;
@@ -1137,7 +1154,7 @@ function pintarComidasHoy(){
       const cls=(sel===o?"on ":"")+(rkOp>0&&o===mejor?"justo":"");
       h+='<button data-c="'+i+'" data-o="'+esc(o)+'" class="'+cls.trim()+'">'+esc(o)+
          (tot>0?'<em>'+Math.round(tot)+'</em>':'')+'</button>';});
-    h+='</span></div>';
+    h+='</span><span class="chev">\u25be</span></div>';
     const items=d.items[i]||[];
     h+='<div class="detalle">';
     if(!sel&&!items.length&&c.sin)
@@ -1213,6 +1230,7 @@ function pintarComidasHoy(){
       }
       h+='<button class="mas" data-mas="'+i+'">+ Agregar algo que no está en la lista</button></div>';
     }
+    h+='</div>';
   });
   $("#comidas-hoy").innerHTML=h;
   const pl=PLANES.find(x=>x.id===S.plan);
@@ -1858,6 +1876,7 @@ $("#comidas-hoy").onclick=e=>{
   if(op){const i=+op.dataset.c;
     if(d.com[i]===op.dataset.o){d.com[i]="";d.items[i]=(d.items[i]||[]).filter(x=>x.ex);}
     else{d.com[i]=op.dataset.o;semilla(i,op.dataset.o);}
+    ABIERTA=i;
     guardar();pintarComidasHoy();return;}
   const ac=e.target.closest("[data-acomodar]");
   if(ac){
@@ -1885,7 +1904,19 @@ $("#comidas-hoy").onclick=e=>{
     if(faltan)marcarComido(i); else olvidarComida(i);
     guardar(); pintarComidasHoy(); pintarEstado(); pintarEtapas(); return;}
   const ms=e.target.closest("button[data-mas]");
-  if(ms){abrirHoja(+ms.dataset.mas);}
+  if(ms){abrirHoja(+ms.dataset.mas);return;}
+  if(e.target.closest("button"))return;            // cualquier otro boton: no toca el acordeon
+  const bl=e.target.closest(".bloq");
+  if(bl){
+    const i=+bl.dataset.bloq;
+    ABIERTA=(ABIERTA===i)?-1:i;
+    pintarComidasHoy();
+    if(ABIERTA===i)requestAnimationFrame(()=>{
+      const el=document.querySelector('.bloq[data-bloq="'+i+'"]');
+      if(el){const r=el.getBoundingClientRect();
+        if(r.top<56||r.bottom>innerHeight)el.scrollIntoView({block:"start",behavior:"smooth"});}
+    });
+  }
 };
 const gramosDe=m=>{const r=/(\d+(?:[.,]\d+)?)\s*(g|ml)\b/i.exec(m||"");return r?[parseFloat(r[1].replace(",",".")),r[2]]:null;};
 // --- contar en unidades de verdad (4 galletitas, 2 fetas) y no en porciones ---
