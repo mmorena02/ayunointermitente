@@ -147,6 +147,15 @@ header.top .fecha{font-size:14px;opacity:.78;text-transform:capitalize}
 .btn{flex:1;padding:14px 8px;border-radius:12px;background:var(--teal);color:#fff;font-weight:700;font-size:16px;text-align:center}
 .btn.gris{background:var(--card);color:var(--muted);border:1.5px solid var(--line);flex:0 0 58px}
 .btn:active{opacity:.75}
+.ord{display:flex;gap:6px;margin:9px 0 4px}
+.ord button{flex:1;padding:8px 4px;border-radius:10px;border:1.5px solid var(--line);
+  background:var(--card);color:var(--muted);font-size:13.5px;font-weight:700}
+.ord button.on{background:var(--teal);border-color:var(--teal);color:#fff}
+.dp{display:inline-block;margin-left:7px;font-style:normal;font-size:11.5px;font-weight:700;
+  padding:2px 6px;border-radius:6px}
+.dp.alta{background:var(--teal2);color:var(--teal)}
+.dp.media{background:#F0EDE6;color:#7A6A4A}
+@media (prefers-color-scheme:dark){.dp.media{background:#3A3528;color:#C9BC9A}}
 </style>
 <h2 class="tit">AGUA</h2>
 <div class="card">
@@ -1449,21 +1458,39 @@ function hojaNuevoAlim(i,nombre){
 function abrirHoja(i){
   const w=document.createElement("div"); w.className="hoja";
   w.innerHTML='<div class="pan"><input id="h-bus" type="search" placeholder="Buscar alimento…" autocomplete="off">'+
+              '<div class="ord"><button data-ord="az" class="on">A-Z</button>'+
+              '<button data-ord="prot">Más proteína</button>'+
+              '<button data-ord="poco">Menos calorías</button></div>'+
               '<ul id="h-lista"></ul><div class="cerrar">Cerrar</div></div>';
   montarHoja(w);
   const lista=w.querySelector("#h-lista"), bus=w.querySelector("#h-bus");
   const sinAcento=t=>t.normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase();
+  let orden="az";
+  const dens=a=>(a[2]>0? a[3]/a[2]*100 : 0);          // g de proteína por 100 kcal
   function render(){
     const q=sinAcento(bus.value.trim());
     const todos=listaAlimentos();
-    const r=todos.filter(a=>!q||sinAcento(a[0]).includes(q)).slice(0,80);
-    lista.innerHTML=r.map(a=>'<li data-i="'+todos.indexOf(a)+'"><b>'+esc(a[0])+
+    let r=todos.filter(a=>!q||sinAcento(a[0]).includes(q));
+    if(orden==="prot") r=r.slice().sort((a,b)=>dens(b)-dens(a));
+    else if(orden==="poco") r=r.slice().sort((a,b)=>a[2]-b[2]);
+    r=r.slice(0,80);
+    lista.innerHTML=r.map(a=>{
+      const dd=dens(a);
+      const tag = dd>=12 ? '<i class="dp alta">'+unDec(dd)+' g/100 kcal</i>'
+                : dd>=7 ? '<i class="dp media">'+unDec(dd)+' g/100 kcal</i>' : '';
+      return '<li data-i="'+todos.indexOf(a)+'"><b>'+esc(a[0])+
       (a[4]?' <span style="color:var(--teal);font-size:12px">mío</span>':'')+
-      '<em>'+esc(a[1])+'</em></b><span>'+a[2]+' kcal · '+unDec(a[3])+' g</span></li>').join("")
+      '<em>'+esc(a[1])+tag+'</em></b><span>'+a[2]+' kcal · '+unDec(a[3])+' g</span></li>';}).join("")
       + '<li data-nuevo="1" style="border-bottom:0"><b style="color:var(--teal)">+ Crear un alimento nuevo'+
         '<em>Lo cargás vos con sus calorías y queda guardado para siempre.</em></b></li>';
   }
   render(); bus.oninput=render;
+  w.querySelector(".ord").onclick=ev=>{
+    const b=ev.target.closest("[data-ord]"); if(!b)return;
+    orden=b.dataset.ord;
+    w.querySelectorAll("[data-ord]").forEach(x=>x.classList.toggle("on",x===b));
+    render(); lista.scrollTop=0;
+  };
   lista.onclick=ev=>{
     if(ev.target.closest("li[data-nuevo]")){cerrarHoja(w);hojaNuevoAlim(i,bus.value.trim());return;}
     const li=ev.target.closest("li[data-i]"); if(!li)return;
