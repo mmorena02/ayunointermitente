@@ -414,6 +414,7 @@ i.gr.g3,b.g3{background:#C98A2B} i.gr.g4,b.g4{background:#B25B8E}
     <div><b id="ult-txt">Sin registrar</b><span id="ult-sub">Se actualiza solo al tildar comida.</span></div>
     <button class="mini" id="b-ult">Ahora</button>
   </div>
+  <p class="resu hide" id="ayuno-sem" style="margin:10px 0 0;line-height:1.45"></p>
   <div class="btns" style="margin-top:12px">
     <input id="ult-edit" type="datetime-local"
            style="flex:1;font:inherit;padding:12px;border-radius:11px;border:1.5px solid var(--line);background:var(--card);color:var(--ink);min-width:0">
@@ -1502,6 +1503,46 @@ function sugerencias(){
     ayer+" cerraste en <b>"+Math.round(kc)+" kcal</b> y <b>"+unDec(pr)+" g</b> de proteína. Repetí el mismo esquema hoy."]);
   return out.slice(0,3);
 }
+// Ayuno real de una noche: de la última comida de ese día a la primera del siguiente.
+function ayunoNoche(k){
+  const d=S.dias[k]; if(!d)return null;
+  let fin=null;
+  Object.keys(d.items||{}).forEach(j=>{
+    if((d.items[j]||[]).some(x=>x.ck)){
+      const f=fechaHora(k,horaDe(d,+j)); if(f&&(!fin||f>fin))fin=f;}
+  });
+  if(d.batido&&(S.mods||{}).batido!==false){
+    const ib=iBatido(), f=ib>=0?fechaHora(k,horaDe(d,ib)):null;
+    if(f&&(!fin||f>fin))fin=f;
+  }
+  if(!fin)return null;
+  const sig=new Date(dFecha(k)); sig.setDate(sig.getDate()+1);
+  const ks=sig.getFullYear()+"-"+dosP(sig.getMonth()+1)+"-"+dosP(sig.getDate());
+  const d2=S.dias[ks]; if(!d2)return null;
+  let ini=null;
+  Object.keys(d2.items||{}).forEach(j=>{
+    if((d2.items[j]||[]).some(x=>x.ck)){
+      const f=fechaHora(ks,horaDe(d2,+j)); if(f&&(!ini||f<ini))ini=f;}
+  });
+  if(!ini||ini<=fin)return null;
+  return (ini-fin)/3600000;
+}
+function ayunoSemana(){
+  const hoy=verK(), ks=Object.keys(S.dias||{}).filter(k=>k<hoy).sort().slice(-8);
+  const hs=ks.map(ayunoNoche).filter(h=>h!==null&&h>2&&h<36);
+  if(!hs.length)return null;
+  return [hs.reduce((a,b)=>a+b,0)/hs.length, hs.length, Math.min(...hs), Math.max(...hs)];
+}
+const hhm=h=>Math.floor(h)+" h "+dosP(Math.round((h-Math.floor(h))*60));
+function pintarAyunoSem(){
+  const el=$("#ayuno-sem"); if(!el)return;
+  const r=ayunoSemana();
+  if(!r){el.classList.add("hide");return;}
+  el.classList.remove("hide");
+  el.innerHTML="En las últimas <b>"+r[1]+(r[1]===1?" noche":" noches")+"</b> ayunaste <b>"+hhm(r[0])+
+    "</b> en promedio"+(r[1]>1?" (entre "+hhm(r[2])+" y "+hhm(r[3])+")":"")+
+    ". Lo que cuenta es el promedio, no clavar 16 h todos los días.";
+}
 function pintarSug(){
   const c=$("#c-sug"), t=$("#t-sug"); if(!c)return;
   const d=dia();
@@ -1675,7 +1716,7 @@ function abrirWiz(){
 }
 
 function pintar(){
-  [pintarNav,pintarEstado,pintarEtapas,pintarAgua,pintarCafe,pintarChecks,pintarComidasHoy,pintarPeso,pintarEvitar,pintarSug,pintarGuia]
+  [pintarNav,pintarEstado,pintarEtapas,pintarAgua,pintarCafe,pintarChecks,pintarComidasHoy,pintarPeso,pintarEvitar,pintarSug,pintarGuia,pintarAyunoSem]
     .forEach(f=>{try{f();}catch(e){console.error("fallo en "+f.name,e);}});
 }
 
@@ -2513,6 +2554,8 @@ function impReporte(){
   h+=fila("Días que entrené",ent);
   if(nk)h+=fila("Promedio por día",Math.round(sk/nk)+" kcal · "+unDec(sp/nk)+" g de proteína");
   if(act.length)h+=fila("Promedio de agua",Math.round(sa/act.length)+" ml por día");
+  const ay=ayunoSemana();
+  if(ay)h+=fila("Ayuno promedio",hhm(ay[0])+" por noche, sobre "+ay[1]+" noches");
   if(S.kcal>0)h+=fila("Mi meta",S.kcal+" kcal · "+S.prot+" g de proteína");
   h+='</tbody></table>';
   const ps=(S.pesos||[]).slice().sort((a,b)=>a.f<b.f?-1:1);
