@@ -215,6 +215,25 @@ header.top .fecha{font-size:14px;opacity:.78;text-transform:capitalize}
 .beb button.mas{background:var(--teal);border-color:var(--teal);color:#fff}
 .beb.dulce{border-bottom:0;border-top:1px solid var(--line);margin-top:2px}
 .beb.dulce b{font-size:15.5px}
+.ent-f{display:flex;align-items:center;gap:9px;padding:10px 0;border-bottom:1px solid var(--line)}
+.ent-f:last-child{border-bottom:0}
+.ent-f .ic{flex:0 0 34px;height:34px;border-radius:11px;display:flex;align-items:center;justify-content:center}
+.ent-f.f .ic{background:var(--teal2);color:var(--teal)}
+.ent-f.c .ic{background:#F6E3EE;color:#B25B8E}
+.ent-f .et{flex:1;font-size:15.5px;font-weight:600;line-height:1.15;min-width:0}
+.ent-f .et small{display:block;font-size:12px;color:var(--muted);font-weight:400}
+.ent-f input{width:62px;text-align:right;padding:9px 8px;border-radius:10px;border:1.5px solid var(--line);
+  background:var(--card);color:var(--ink);font:inherit;font-weight:700;font-size:16px}
+.ent-f .mn{flex:0 0 24px;font-size:13px;color:var(--muted)}
+.ent-f .kc{flex:0 0 62px;text-align:right;font-size:14px;font-weight:700;font-variant-numeric:tabular-nums}
+.ent-f.f .kc{color:var(--teal)} .ent-f.c .kc{color:#B25B8E}
+.gbar{display:flex;height:11px;border-radius:7px;overflow:hidden;background:var(--line);margin:12px 0 7px}
+.gbar i{display:block;height:100%;transition:width .3s}
+.gbar i.f{background:var(--teal)} .gbar i.c{background:#B25B8E}
+.gtot{display:flex;align-items:baseline;justify-content:space-between}
+.gtot span{font-size:12px;letter-spacing:1.2px;font-weight:700;color:var(--muted)}
+.gtot b{font-size:26px;font-weight:800;color:var(--teal);font-variant-numeric:tabular-nums}
+@media (prefers-color-scheme:dark){.ent-f.c .ic{background:#3A2834}}
 </style>
 <h2 class="tit">CAFÉ, TÉ Y MATE SIN AZÚCAR</h2>
 <div class="card" id="c-beb">
@@ -238,15 +257,24 @@ header.top .fecha{font-size:14px;opacity:.78;text-transform:capitalize}
   <button class="chk" id="k-batido"><span class="box">✓</span><span class="tx"><b>Batido</b><span>1 scoop + 250 ml de leche, al terminar de entrenar.</span></span><span class="hh hide" id="k-batido-h"></span></button>
   <button class="chk" id="k-entreno"><span class="box">✓</span><span class="tx"><b>Entrené</b><span>Marcá el día que hiciste rutina.</span></span></button>
   <div class="hide" id="gasto" style="padding:4px 0 14px">
-    <div class="pin" style="align-items:flex-end">
-      <label style="flex:1;font-size:13.5px;color:var(--muted)">Cuánto duró (minutos)<br>
-        <input id="g-min" type="number" inputmode="numeric" step="5" min="10" max="240"
-               style="width:100%;margin-top:4px;font:inherit;padding:11px;border-radius:11px;border:1.5px solid var(--line);background:var(--card);color:var(--ink)"></label>
-      <div style="flex:1;text-align:right">
-        <div style="font-size:12px;letter-spacing:1.2px;font-weight:700;color:var(--muted)">GASTO ESTIMADO</div>
-        <div style="font-size:26px;font-weight:800;color:var(--teal);font-variant-numeric:tabular-nums" id="g-kcal">—</div>
+    <div class="ent">
+      <div class="ent-f f">
+        <span class="ic"><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"><path d="M3 9v6M6 7v10M18 7v10M21 9v6M6 12h12"/></svg></span>
+        <span class="et">Fuerza<small>pesas, máquinas</small></span>
+        <input id="g-fuerza" type="number" inputmode="numeric" step="5" min="0" max="300" placeholder="0">
+        <span class="mn">min</span>
+        <span class="kc" id="g-kf">—</span>
+      </div>
+      <div class="ent-f c">
+        <span class="ic"><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h3.5l2-5 3 10 2.5-7 1.5 2H21"/></svg></span>
+        <span class="et">Cardio<small>correr, bici, zumba</small></span>
+        <input id="g-cardio" type="number" inputmode="numeric" step="5" min="0" max="300" placeholder="0">
+        <span class="mn">min</span>
+        <span class="kc" id="g-kc">—</span>
       </div>
     </div>
+    <div class="gbar"><i class="f" id="gb-f"></i><i class="c" id="gb-c"></i></div>
+    <div class="gtot"><span>GASTO ESTIMADO</span><b id="g-kcal">—</b></div>
     <p class="resu" style="margin:9px 0 0">Estimación gruesa, se queda corta o larga fácil un 30%. <b>No se suma a tu meta del día</b>: tus calorías ya cuentan que entrenás.</p>
   </div>
 </div>
@@ -836,19 +864,29 @@ function pintarAgua(){
     }
   }
 }
-const MET_FUERZA=5.0;
-function gastoEstim(mins){
-  const ult=S.pesos.filter(x=>x.kg!==undefined).sort((a,b)=>a.f<b.f?1:-1)[0];
-  const peso=ult?ult.kg:(S.peso||82);
-  return Math.round((MET_FUERZA-1)*peso*(mins/60));
-}
+const MET_FUERZA=5.0, MET_CARDIO=7.0;
+const pesoActual=()=>{
+  const ult=(S.pesos||[]).filter(x=>x.kg!==undefined).sort((a,b)=>a.f<b.f?1:-1)[0];
+  return ult?ult.kg:(S.peso||82);
+};
+// los días viejos guardaban un solo campo de minutos: eran de fuerza
+const minF=d=>(d.minF!==undefined?d.minF:(d.min||0));
+const minC=d=>(d.minC||0);
+const gastoDe=(mins,met)=>Math.round((met-1)*pesoActual()*(mins/60));
+function gastoEstim(d){ return gastoDe(minF(d),MET_FUERZA)+gastoDe(minC(d),MET_CARDIO); }
 function pintarGasto(){
   const d=dia(), on=(S.mods||{}).entreno!==false && d.entreno;
   $("#gasto").classList.toggle("hide",!on);
   if(!on)return;
-  const mins=d.min||70;
-  if(document.activeElement!==$("#g-min"))$("#g-min").value=mins;
-  $("#g-kcal").textContent="~"+gastoEstim(mins)+" kcal";
+  const f=minF(d), c=minC(d), kf=gastoDe(f,MET_FUERZA), kc=gastoDe(c,MET_CARDIO);
+  if(document.activeElement!==$("#g-fuerza"))$("#g-fuerza").value=f||"";
+  if(document.activeElement!==$("#g-cardio"))$("#g-cardio").value=c||"";
+  $("#g-kf").textContent=f?"~"+kf+" kcal":"—";
+  $("#g-kc").textContent=c?"~"+kc+" kcal":"—";
+  const tot=kf+kc;
+  $("#gb-f").style.width=(tot?kf/tot*100:0)+"%";
+  $("#gb-c").style.width=(tot?kc/tot*100:0)+"%";
+  $("#g-kcal").textContent="~"+tot+" kcal";
 }
 function pintarChecks(){
   const d=dia(), m=S.mods||{};
@@ -1816,8 +1854,10 @@ function sincroEdit(){
 const irA=v=>$$("nav.tabs button").find(b=>b.dataset.v===v).click();
 $("#b-ir-ajustes").onclick=()=>{S.visto=true;guardar();$("#c-bienv").classList.add("hide");irA("ajustes");};
 $("#b-cerrar-bienv").onclick=()=>{S.visto=true;guardar();$("#c-bienv").classList.add("hide");};
-$("#g-min").oninput=()=>{const v=parseInt($("#g-min").value,10);
-  if(v>0&&v<400){dia().min=v;guardar();$("#g-kcal").textContent="~"+gastoEstim(v)+" kcal";}};
+$("#g-fuerza").oninput=()=>{const v=parseInt($("#g-fuerza").value,10);
+  if(v>=0&&v<400){dia().minF=v;guardar();pintarGasto();}};
+$("#g-cardio").oninput=()=>{const v=parseInt($("#g-cardio").value,10);
+  if(v>=0&&v<400){dia().minC=v;guardar();pintarGasto();}};
 $("#d-ant").onclick=()=>moverDia(-1);
 $("#d-sig").onclick=()=>moverDia(1);
 $("#b-hoy").onclick=()=>{VER=null;pintar();window.scrollTo(0,0);};
@@ -1989,7 +2029,7 @@ $("#b-sacar").onclick=()=>{
 $("#s-persona").onchange=()=>{PERF.act=$("#s-persona").value;guardarPerf();location.reload();};
 
 $("#b-planilla").onclick=async()=>{
-  const cab=["Fecha","Kcal","Proteina g","Agua ml","Cafe","Te","Mate","Jugo light","Con stevia","Liquido total ml","Creatina","Batido","Entreno","Minutos","Gasto estimado","Peso kg","Cintura cm","Horarios","Comido"];
+  const cab=["Fecha","Kcal","Proteina g","Agua ml","Cafe","Te","Mate","Jugo light","Con stevia","Liquido total ml","Creatina","Batido","Entreno","Min fuerza","Min cardio","Gasto estimado","Peso kg","Cintura cm","Horarios","Comido"];
   const pesos={},cints={}; S.pesos.forEach(p=>{if(p.kg!==undefined)pesos[p.f]=p.kg;if(p.cm!==undefined)cints[p.f]=p.cm;});
   const fechas=[...new Set([...Object.keys(S.dias),...Object.keys(pesos),...Object.keys(cints)])].sort();
   const si=b=>b?"si":"no";
@@ -1998,7 +2038,7 @@ $("#b-planilla").onclick=async()=>{
     Object.values(d.items||{}).forEach(arr=>(arr||[]).forEach(x=>{
       if(x.ck){k+=x.k*(x.q||1);p+=x.p*(x.q||1);nom.push(x.n+(x.q>1?" x"+x.q:""));}}));
     return [f,Math.round(k),Math.round(p),d.agua||0,d.cafe||0,d.te||0,d.mate||0,d.jugo||0,d.dulce||0,(d.agua||0)+mlBeb(d),si(d.creatina),si(d.batido),si(d.entreno),
-            d.entreno?(d.min||70):"", d.entreno?gastoEstim(d.min||70):"",
+            d.entreno?minF(d):"", d.entreno?minC(d):"", d.entreno?gastoEstim(d):"",
             pesos[f]!==undefined?String(pesos[f]).replace(".",","):"",
             cints[f]!==undefined?String(cints[f]).replace(".",","):"",
             Object.keys(d.hora||{}).map(j=>((COMIDAS[j]||{}).n||j)+" "+d.hora[j]).join("; "),
