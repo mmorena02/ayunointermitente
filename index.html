@@ -274,6 +274,7 @@ header.top .fecha{font-size:14px;opacity:.78;text-transform:capitalize}
 i.gr.g1,b.g1{background:#1A6A6A} i.gr.g2,b.g2{background:#3E8E5A}
 i.gr.g3,b.g3{background:#C98A2B} i.gr.g4,b.g4{background:#B25B8E}
 .orden{margin:8px 0 0;font-size:13.5px;color:var(--muted);line-height:1.6}
+.orden .falta{color:#3E8E5A;font-weight:600}
 .orden b{display:inline-block;width:17px;height:17px;line-height:17px;text-align:center;
   border-radius:50%;color:#fff;font-size:11px;margin-right:2px}
 .ti .nm em{display:block;font-style:normal;font-size:12.5px;color:var(--muted);margin-top:1px}
@@ -978,7 +979,10 @@ function pintarComidasHoy(){
        const [rk0]=refComida(i);
        if(rk0>0)h+='<p class="resu" style="margin:6px 0 0">Te conviene llegar a unas <b>'+Math.round(rk0)+' kcal</b> acá.</p>';}
     {
-      items.forEach((x,j)=>{
+      // se muestran en el orden en que conviene comerlos; las bebidas, al final
+      const pos=g=>(g===0?9:g);
+      items.map((x,j)=>[x,j]).sort((a,b)=>pos(grupoDe(a[0].n))-pos(grupoDe(b[0].n)))
+           .forEach(([x,j])=>{
         const gr=grupoDe(x.n);
         h+='<div class="ti'+(x.ck?" on":"")+'"><button class="bx" data-tick="'+i+'_'+j+'">✓</button>'+
            '<span class="nm">'+(gr?'<i class="gr g'+gr+'">'+gr+'</i>':'')+esc(x.n)+
@@ -989,9 +993,13 @@ function pintarComidasHoy(){
       });
       if(items.length){
         const gs=[...new Set(items.map(x=>grupoDe(x.n)).filter(g=>g>0))].sort();
-        if(gs.length>1)
+        if(gs.length>1){
           h+='<p class="orden">Comé en este orden: '+
-            gs.map(g=>'<b class="g'+g+'">'+g+'</b> '+GRUPOS[g][0].toLowerCase()).join(" → ")+'.</p>';
+            gs.map(g=>'<b class="g'+g+'">'+g+'</b> '+GRUPOS[g][0].toLowerCase()).join(" → ")+'.';
+          if(gs.indexOf(2)<0 && !c.sin)
+            h+='<br><span class="falta">Falta el <b class="g2">2</b>: esta comida no tiene verduras ni ensalada.</span>';
+          h+='</p>';
+        }
         const [ak,ap]=armado(i), [rk,rp]=refComida(i);
         if(rk>0){
           const dif=ak-rk, ya=(items||[]).some(x=>x.ck);
