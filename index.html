@@ -553,6 +553,9 @@ svg.graf{width:100%;height:120px;display:block;margin-top:6px}
   <div class="btns" style="margin-top:9px">
     <button class="btn gris" style="flex:1;color:var(--teal);border-color:var(--teal)" id="b-planilla">Copiar para planilla de cálculo</button>
   </div>
+  <div class="btns" style="margin-top:12px">
+    <button class="btn gris" style="flex:1;color:var(--teal);border-color:var(--teal)" id="b-wiz">Volver a hacer el cuestionario</button>
+  </div>
   <h3 style="font-size:15px;margin-top:18px">Imprimir o guardar en PDF</h3>
   <p class="resu" style="margin:4px 0 0">Se abre el menú de impresión del teléfono. Ahí elegí <b>Guardar como PDF</b> si lo querés en el celular en vez de en papel.</p>
   <div class="btns" style="margin-top:10px">
@@ -672,6 +675,62 @@ nav.tabs button.on{color:var(--teal)}
   #impresion table.imp-kv td:first-child{width:45%}
 }
 </style>
+
+<div class="hide" id="wiz">
+<style>
+#wiz{position:fixed;inset:0;z-index:60;background:var(--bg);display:flex;flex-direction:column}
+#wiz .top2{padding:16px 18px 6px}
+#wiz .barra{display:flex;gap:5px;margin-bottom:10px}
+#wiz .barra i{flex:1;height:5px;border-radius:3px;background:var(--line);transition:background .25s}
+#wiz .barra i.ya{background:var(--teal)}
+#wiz .barra i.act{background:var(--teal);opacity:.5}
+#wiz .paso{font-size:12px;letter-spacing:1.3px;font-weight:700;color:var(--muted)}
+#wiz h2{font-size:25px;margin:6px 0 4px;line-height:1.15}
+#wiz .sub{margin:0;font-size:15px;color:var(--muted);line-height:1.4}
+#wiz .cuerpo{flex:1;min-height:0;overflow:auto;padding:14px 18px 10px;-webkit-overflow-scrolling:touch}
+#wiz .pie{padding:12px 18px calc(16px + env(safe-area-inset-bottom));display:flex;gap:10px;
+  border-top:1px solid var(--line);background:var(--card)}
+.wop{width:100%;text-align:left;padding:15px 16px;margin-bottom:9px;border-radius:14px;
+  border:1.5px solid var(--line);background:var(--card);color:var(--ink);font-size:16.5px;font-weight:600;line-height:1.25}
+.wop small{display:block;font-size:13px;font-weight:400;color:var(--muted);margin-top:2px}
+.wop.on{border-color:var(--teal);background:var(--teal2);color:var(--teal)}
+.wop.on small{color:var(--teal);opacity:.8}
+.wfila{display:flex;gap:9px}
+.wfila .wop{margin-bottom:0}
+.wc{flex:1;font-size:13px;color:var(--muted);display:block}
+.wc input{width:100%;margin-top:4px;font:inherit;font-size:19px;font-weight:700;padding:13px;
+  border-radius:12px;border:1.5px solid var(--line);background:var(--card);color:var(--ink);min-width:0}
+.wsub{margin:18px 0 8px;font-size:12.5px;letter-spacing:1.3px;font-weight:700;color:var(--muted)}
+.wavi{margin:14px 0 0;padding:13px 15px;border-radius:12px;background:#FFF4E2;
+  border-left:4px solid var(--orange);font-size:14.5px;color:#7A4A0C;line-height:1.45}
+.wres{display:flex;gap:9px;margin:4px 0 14px}
+.wres .wr{flex:1;background:var(--teal2);border-radius:14px;padding:15px 8px;text-align:center}
+.wres .wr b{display:block;font-size:24px;font-weight:800;color:var(--teal);font-variant-numeric:tabular-nums}
+.wres .wr span{font-size:12.5px;color:var(--teal);opacity:.85}
+.wdet{margin:0 0 9px;font-size:15px;color:var(--muted);line-height:1.45}
+.wdet b{color:var(--ink)}
+#wiz .pie button{flex:1;padding:15px;border-radius:14px;font-size:16.5px;font-weight:700}
+#wiz .pie .sig{background:var(--teal);color:#fff;border:0}
+#wiz .pie .atras{background:var(--card);border:1.5px solid var(--line);color:var(--muted);flex:0 0 100px}
+#wiz .pie .atras.oculto{display:none}
+#wiz .saltar.oculto{display:none}
+#wiz .saltar{background:none;color:var(--muted);text-decoration:underline;font-size:14px;
+  padding:10px;width:100%;margin-top:2px}
+@media (prefers-color-scheme:dark){.wavi{background:#33261160;color:#F0C892}}
+</style>
+  <div class="top2">
+    <div class="barra" id="wiz-barra"></div>
+    <div class="paso" id="wiz-paso"></div>
+    <h2 id="wiz-tit"></h2>
+    <p class="sub" id="wiz-sub"></p>
+  </div>
+  <div class="cuerpo" id="wiz-cuerpo"></div>
+  <div class="pie">
+    <button class="atras" id="wiz-atras">Atrás</button>
+    <button class="sig" id="wiz-sig">Siguiente</button>
+  </div>
+  <button class="saltar" id="wiz-saltar">Prefiero configurarlo después</button>
+</div>
 
 <nav class="tabs">
   <button data-v="hoy" class="on"><span class="i">●</span>Hoy</button>
@@ -1394,6 +1453,140 @@ function pintarTabla(){
   }).join("");
 }
 
+// ====== ASISTENTE DE LA PRIMERA VEZ ======
+const NOCOME=[["lactosa","No me cae bien la lactosa","leche, yogur, quesos blandos"],
+  ["vegetariano","Soy vegetariano","sin carne ni pescado"],
+  ["vegano","Soy vegano","tampoco huevo ni lácteos"],
+  ["carneroja","No como carne roja",""],
+  ["pescado","No como pescado",""],
+  ["cerdo","No como cerdo ni fiambres",""],
+  ["huevo","No como huevo",""],
+  ["gluten","No como gluten","pan, fideos, galletitas"]];
+const CONDIC=[["diabetes","Diabetes"],["celiaquia","Celiaquía diagnosticada"],
+  ["renal","Problema de riñón"],["embarazo","Embarazo o lactancia"]];
+let W={}, WP=0;
+const WPASOS=6;
+
+function aplicarRestric(r){
+  S.ev=S.ev||{};
+  const marcar=(re,est)=>evLista().forEach(it=>{ if(re.test(it[1].toLowerCase()))S.ev[it[1]]=est; });
+  // los fermentables: solo se sacan si hay hinchazón
+  marcar(/cebolla|\bajo\b|manzana|\bpera\b|pasas|lenteja|garbanzo|poroto|repollo|coliflor|br[oó]coli|\bmiel\b/, r.hincha?"x":"ok");
+  if(r.lactosa)     marcar(/leche|yogur|queso|ricota|muzzarella|dulce de leche|helado|flan/,"x");
+  if(r.vegetariano||r.vegano) marcar(/\bcarne|\bpollo|\bcerdo|pescado|at[uú]n|jam[oó]n|chorizo|milanesa|merluza|ternera|\bbife/,"x");
+  if(r.vegano)      marcar(/leche|yogur|queso|ricota|muzzarella|huevo|miel/,"x");
+  if(r.gluten)      marcar(/pan|galletita|tostada|fideo|factura|bizcocho|empanada|pizza|avena/,"x");
+  if(r.pescado)     marcar(/pescado|at[uú]n|merluza/,"x");
+  if(r.huevo)       marcar(/huevo/,"x");
+  if(r.cerdo)       marcar(/\bcerdo|jam[oó]n|chorizo|panceta|morcilla/,"x");
+  if(r.carneroja)   marcar(/carne vacuna|ternera|asado|\bbife|nalga|cuadril|milanesa/,"x");
+}
+function wGuardar(){
+  const r=W.no||{}, cond=W.cond||{};
+  const hayCond=CONDIC.some(c=>cond[c[0]]);
+  S.nombre=(W.nombre||"").trim()||"Yo";
+  S.sexo=W.sexo||"h";
+  S.calc={sexo:S.sexo,edad:W.edad,altura:W.altura,peso:W.peso,trab:W.trab||0,
+          dias:W.dias||3,mins:W.mins||60,tipo:W.tipo||0,obj:W.obj||0};
+  if(W.peso>0){
+    const hoy=hoyK();
+    if(!S.pesos.some(x=>x.f===hoy&&x.kg!==undefined))S.pesos.push({f:hoy,kg:W.peso});
+    S.peso=W.peso;
+  }
+  const c=calcular(S.calc);
+  S.kcal=c.kcal; S.prot=c.prot; S.meta=c.agua;
+  S.mods=S.mods||{}; S.mods.entreno=true;
+  S.restric=r; S.condic=cond; S.hincha=!!r.hincha;
+  aplicarRestric(r);
+  const libre = r.vegetariano||r.vegano||r.gluten||hayCond;
+  usarPlan(libre?"libre":"mario", true);
+  if(!S.inicio)S.inicio=hoyK();
+  S.visto=true; guardar();
+}
+function wPaso(i){
+  const b=(id,txt,sub,on)=>'<button class="wop'+(on?" on":"")+'" data-w="'+id+'">'+esc(txt)+
+    (sub?'<small>'+esc(sub)+'</small>':'')+'</button>';
+  const campo=(id,eti,val,ph,extra)=>'<label class="wc">'+eti+
+    '<input id="'+id+'" type="'+(extra==="texto"?"text":"number")+'" inputmode="'+
+    (extra==="texto"?"text":"decimal")+'" value="'+(val!==undefined&&val!==""?val:"")+
+    '" placeholder="'+(ph||"")+'"></label>';
+  if(i===0) return {t:"¿Cómo te llamás?",
+    s:"Para que la app te hable a vos. Podés poner un apodo.",
+    h:campo("w-nombre","Nombre",W.nombre,"Mario","texto")+
+      '<div class="wfila" style="margin-top:12px">'+b("sexo:h","Hombre","",W.sexo!=="m")+b("sexo:m","Mujer","",W.sexo==="m")+'</div>'+
+      '<div class="wfila" style="margin-top:12px">'+campo("w-edad","Edad",W.edad,"45")+
+        campo("w-altura","Altura (cm)",W.altura,"175")+campo("w-peso","Peso (kg)",W.peso,"92.2")+'</div>'};
+  if(i===1) return {t:"¿Cómo es tu día?",
+    s:"Sin contar el gimnasio: cómo te movés en el trabajo y en casa.",
+    h:TRABAJO.map((t,j)=>b("trab:"+j,t[0],"",(W.trab||0)===j)).join("")};
+  if(i===2) return {t:"¿Cuánto entrenás?",
+    s:"Si todavía no entrenás, poné 0 días y seguí.",
+    h:'<div class="wfila">'+campo("w-dias","Días por semana",W.dias,"4")+campo("w-mins","Minutos por vez",W.mins,"60")+'</div>'+
+      '<p class="wsub">¿Qué hacés?</p>'+TIPOENT.map((t,j)=>b("tipo:"+j,t[0],"",(W.tipo||0)===j)).join("")};
+  if(i===3) return {t:"¿Qué buscás?",
+    s:"De esto sale cuántas calorías y cuánta proteína te tocan por día.",
+    h:OBJET.map((t,j)=>b("obj:"+j,t[0],
+        j===0?"Déficit moderado, sin pasar hambre":(j===1?"Las calorías que gastás":"Un poco por encima"),
+        (W.obj||0)===j)).join("")};
+  if(i===4) return {t:"¿Hay algo que no comas?",
+    s:"Tocá todo lo que corresponda. Si comés de todo, seguí de largo.",
+    h:NOCOME.map(x=>b("no:"+x[0],x[1],x[2],(W.no||{})[x[0]])).join("")+
+      '<p class="wsub">¿Alguna de estas condiciones?</p>'+
+      CONDIC.map(x=>b("cond:"+x[0],x[1],"",(W.cond||{})[x[0]])).join("")+
+      (CONDIC.some(c=>(W.cond||{})[c[0]])
+        ? '<p class="wavi">Con esa condición el plan te lo tiene que armar tu médico o tu nutricionista. La app te va a servir igual para registrar lo que comés, el agua y el peso, pero no te va a sugerir un menú.</p>' : '')};
+  return {t:"¿Te hinchás después de comer?",
+    s:"Si te pasa seguido, la app te arma una prueba para encontrar qué alimento te cae mal.",
+    h:[["si","Sí, bastante seguido","Arranca la prueba de alimentos"],
+       ["aveces","A veces","Sin prueba por ahora"],
+       ["no","No, para nada",""]].map(x=>b("hincha:"+x[0],x[1],x[2],(W.no||{}).hinchaOp===x[0])).join("")};
+}
+function pintarWiz(){
+  const w=$("#wiz"); if(!w)return;
+  const p=wPaso(WP);
+  $("#wiz-barra").innerHTML=Array.from({length:WPASOS},(_,i)=>
+    '<i class="'+(i<WP?"ya":(i===WP?"act":""))+'"></i>').join("");
+  $("#wiz-paso").textContent="Paso "+(WP+1)+" de "+WPASOS;
+  $("#wiz-tit").textContent=p.t;
+  $("#wiz-sub").textContent=p.s;
+  $("#wiz-cuerpo").innerHTML=p.h;
+  $("#wiz-atras").classList.toggle("oculto",WP===0);
+  $("#wiz-sig").textContent = WP===WPASOS-1 ? "Calcular mis metas" : "Siguiente";
+}
+function wLeer(){
+  const v=id=>{const e=$(id); return e?e.value:undefined;};
+  const num=id=>{const x=parseFloat((v(id)||"").replace(",",".")); return isNaN(x)?undefined:x;};
+  if(WP===0){W.nombre=v("#w-nombre");W.edad=num("#w-edad");W.altura=num("#w-altura");W.peso=num("#w-peso");}
+  if(WP===2){W.dias=num("#w-dias");W.mins=num("#w-mins");}
+}
+function wResultado(){
+  const c=calcular(S.calc), cond=W.cond||{}, hayCond=CONDIC.some(x=>cond[x[0]]);
+  const r=W.no||{}, saca=NOCOME.filter(x=>r[x[0]]).map(x=>x[1].toLowerCase());
+  const w=$("#wiz");
+  $("#wiz-barra").innerHTML=Array.from({length:WPASOS},()=>'<i class="ya"></i>').join("");
+  $("#wiz-paso").textContent="Listo";
+  $("#wiz-tit").textContent="Tus números, "+esc(S.nombre);
+  $("#wiz-sub").textContent="Salen de tu peso, tu altura, tu edad y lo que te movés. Los podés cambiar cuando quieras en Ajustes.";
+  $("#wiz-cuerpo").innerHTML=
+    '<div class="wres"><div class="wr"><b>'+c.kcal+'</b><span>kcal por día</span></div>'+
+    '<div class="wr"><b>'+c.prot+' g</b><span>de proteína</span></div>'+
+    '<div class="wr"><b>'+(c.agua/1000).toFixed(1).replace(".",",")+' L</b><span>de agua</span></div></div>'+
+    '<p class="wdet">Gastás alrededor de <b>'+c.tdee+' kcal</b> por día contando lo que entrenás.</p>'+
+    (saca.length?'<p class="wdet">Saqué de tus listas: <b>'+esc(saca.join(", "))+'</b>.</p>':'')+
+    (r.hincha?'<p class="wdet">Te dejé armada la prueba de alimentos en la pestaña <b>Evitar</b>: nueve alimentos fuera por dos semanas.</p>':'')+
+    (hayCond?'<p class="wavi">Por lo que marcaste, estos números son solo de referencia. Mostráselos a tu médico o a tu nutricionista antes de seguirlos.</p>':'');
+  $("#wiz-atras").classList.add("oculto");
+  $("#wiz-sig").textContent="Empezar";
+  $("#wiz-saltar").classList.add("oculto");
+  w.dataset.fin="1";
+}
+function abrirWiz(){
+  W={sexo:"h",trab:0,dias:4,mins:60,tipo:0,obj:0,no:{},cond:{}}; WP=0;
+  const w=$("#wiz"); delete w.dataset.fin;
+  $("#wiz-saltar").classList.remove("oculto");
+  w.classList.remove("hide"); w.scrollTop=0; pintarWiz();
+}
+
 function pintar(){
   [pintarNav,pintarEstado,pintarEtapas,pintarAgua,pintarCafe,pintarChecks,pintarComidasHoy,pintarPeso,pintarEvitar,pintarSug,pintarGuia]
     .forEach(f=>{try{f();}catch(e){console.error("fallo en "+f.name,e);}});
@@ -1852,7 +2045,35 @@ function sincroEdit(){
   $("#ult-edit").value=u.getFullYear()+"-"+p(u.getMonth()+1)+"-"+p(u.getDate())+"T"+p(u.getHours())+":"+p(u.getMinutes());
 }
 const irA=v=>$$("nav.tabs button").find(b=>b.dataset.v===v).click();
-$("#b-ir-ajustes").onclick=()=>{S.visto=true;guardar();$("#c-bienv").classList.add("hide");irA("ajustes");};
+$("#b-ir-ajustes").onclick=()=>{$("#c-bienv").classList.add("hide");abrirWiz();};
+$("#wiz-cuerpo").onclick=ev=>{
+  const b=ev.target.closest("[data-w]"); if(!b)return;
+  const [k,v]=b.dataset.w.split(":");
+  wLeer();
+  if(k==="no"||k==="cond"){
+    const o=(k==="no"?(W.no=W.no||{}):(W.cond=W.cond||{}));
+    o[v]=!o[v];
+  } else if(k==="hincha"){
+    W.no=W.no||{}; W.no.hinchaOp=v; W.no.hincha=(v==="si");
+  } else if(k==="sexo"){ W.sexo=v; }
+  else { W[k]=parseInt(v,10); }
+  pintarWiz();
+};
+$("#wiz-sig").onclick=()=>{
+  const w=$("#wiz");
+  if(w.dataset.fin){ w.classList.add("hide"); pintar(); pintarListaComidas(); pintarEvitar(); return; }
+  wLeer();
+  if(WP===0){
+    if(!(W.edad>0&&W.altura>0&&W.peso>0)){
+      $("#wiz-sub").textContent="Me faltan la edad, la altura y el peso para poder calcular.";
+      return;
+    }
+  }
+  if(WP<WPASOS-1){ WP++; pintarWiz(); }
+  else { wGuardar(); wResultado(); }
+};
+$("#wiz-atras").onclick=()=>{ wLeer(); if(WP>0){WP--;pintarWiz();} };
+$("#wiz-saltar").onclick=()=>{S.visto=true;guardar();$("#wiz").classList.add("hide");$("#c-bienv").classList.add("hide");};
 $("#b-cerrar-bienv").onclick=()=>{S.visto=true;guardar();$("#c-bienv").classList.add("hide");};
 $("#g-fuerza").oninput=()=>{const v=parseInt($("#g-fuerza").value,10);
   if(v>=0&&v<400){dia().minF=v;guardar();pintarGasto();}};
@@ -2086,7 +2307,7 @@ $("#s-tipo").value=S.tipo||"16:8";
 $("#s-tipo").onchange=aplicarTipo;
 $("#fila-abre").classList.toggle("hide",(S.tipo||"16:8")!=="libre");
 $("#s-plan").onchange=()=>{usarPlan($("#s-plan").value);pintarComidasHoy();pintarListaComidas();};aj("#s-agua","meta",true);aj("#s-botella","botella",true);aj("#s-kcal","kcal",true);aj("#s-prot","prot",true);aj("#s-inicio","inicio");
-$("#c-bienv").classList.toggle("hide",!(primeraVez&&!S.visto));
+if(primeraVez&&!S.visto)abrirWiz(); else $("#c-bienv").classList.add("hide");
 pintarPlanes(); pintarPersonas(); pintarMods(); pintar(); pintarListaComidas(); sincroEdit(); guardar();
 // ====== IMPRIMIR / GUARDAR EN PDF ======
 const num1=v=>(Math.round(v*10)/10).toString().replace(".",",");
@@ -2218,6 +2439,7 @@ function imprimir(que){
   c.innerHTML=partes.map(x=>'<section class="imp-pg">'+x+'</section>').join("");
   setTimeout(()=>{try{window.print();}catch(e){}},80);
 }
+if($("#b-wiz"))$("#b-wiz").onclick=()=>abrirWiz();
 [["#b-imp-menu","menu"],["#b-imp-evitar","evitar"],["#b-imp-rep","reporte"],["#b-imp-todo","todo"],
  ["#b-imp-menu2","menu"],["#b-imp-evitar2","evitar"],["#b-imp-tabla","tabla"],["#b-imp-guia","guia"],
  ["#b-imp-guia2","guia"],["#b-imp-tabla2","tabla"]].forEach(a=>{
