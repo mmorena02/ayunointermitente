@@ -311,6 +311,18 @@ header.top .fecha{font-size:14px;opacity:.78;text-transform:capitalize}
 <p class="resu hide" id="sin-meta" style="margin:-6px 0 0">Todavía no pusiste tus metas. Las ponés en Ajustes.</p>
 <p class="saldo hide" id="saldo"></p>
 
+<style>
+.sug{padding:11px 0;border-bottom:1px solid var(--line)}
+.sug:last-of-type{border-bottom:0}
+.sug > b{display:block;font-size:16px;margin-bottom:2px;color:var(--ink)}
+.sug p{margin:0;font-size:14.5px;line-height:1.45;color:var(--muted)}
+.sug p b{display:inline;font-size:inherit;color:var(--ink);font-weight:700}
+.sug-ok{width:100%;margin-top:10px;padding:10px;border-radius:11px;background:var(--card);
+  border:1.5px solid var(--line);color:var(--muted);font-weight:700;font-size:14.5px}
+#c-sug{border-left:4px solid var(--teal)}
+</style>
+<h2 class="tit hide" id="t-sug">PARA MEJORAR HOY</h2>
+<div class="card hide" id="c-sug"></div>
 <h2 class="tit">COMIDAS DE HOY <span id="plan-act" style="letter-spacing:0;text-transform:none;font-weight:400"></span></h2>
 <div class="card" style="padding:4px 16px" id="comidas-hoy"></div>
 
@@ -1128,8 +1140,104 @@ $("#b-ev-reset").onclick=()=>hojaSimple("Volver a la lista sugerida",
   '<p style="margin:0;font-size:15.5px">Esto deja las tres listas como venían y saca los alimentos que agregaste vos.</p>',
   ()=>{S.ev={};S.evp=[];guardar();pintarEvitar();},"Volver",true);
 
+// ====== SUGERENCIAS SEGÚN EL DÍA ANTERIOR ======
+// Mira el último día con comidas registradas y propone cambios concretos para hoy.
+function mejorProte(excluir){
+  const l=listaAlimentos().filter(a=>a[2]>=80&&a[3]>0&&a[0]!==excluir);
+  l.sort((a,b)=>(b[3]/b[2])-(a[3]/a[2]));
+  return l[0]||null;
+}
+function diaPrevio(){
+  const hoy=verK();
+  const ks=Object.keys(S.dias||{}).filter(k=>k<hoy).sort();
+  for(let i=ks.length-1;i>=0;i--){
+    const d=S.dias[ks[i]];
+    if(d&&kpDe(d)[0]>0)return [ks[i],d];
+  }
+  return null;
+}
+function sugerencias(){
+  const prev=diaPrevio(); if(!prev)return [];
+  const [k,d]=prev, kp=kpDe(d), kc=kp[0], pr=kp[1];
+  const out=[], ayer=(()=>{const h=dFecha(verK()), a=dFecha(k);
+    return Math.round((h-a)/86400000)===1 ? "Ayer" : "El "+fFecha(k);})();
+  // 1. el alimento que más caro te salió en proteína
+  const junta={};
+  Object.keys(d.items||{}).forEach(j=>(d.items[j]||[]).forEach(x=>{
+    if(!x.ck)return;
+    const a=junta[x.n]||(junta[x.n]={n:x.n,k:0,p:0,v:0});
+    a.k+=x.k*(x.q||1); a.p+=x.p*(x.q||1); a.v++;
+  }));
+  let peor=null;
+  Object.keys(junta).forEach(nm=>{
+    const a=junta[nm], dd=a.k>0?a.p/a.k*100:0;
+    if(a.k>=150&&dd<6&&(!peor||a.k>peor.k))peor=a;
+  });
+  // 2. proteína del día
+  if(S.prot>0&&pr<S.prot*0.85){
+    const falta=Math.round(S.prot-pr), top=mejorProte();
+    out.push([1,"Te faltó proteína",
+      ayer+" llegaste a <b>"+unDec(pr)+" g</b> de "+S.prot+", te faltaron "+falta+" g."+
+      (top?" <b>"+esc(top[0])+"</b>, "+esc(top[1])+": "+unDec(top[3])+" g de proteína por "+top[2]+" kcal.":"")]);
+  }
+  const faltoProte = S.prot>0 && pr<S.prot*0.85;
+  if(peor&&faltoProte){
+    const top=mejorProte(peor.n);
+    const equiv=top?Math.round(top[3]/top[2]*peor.k):0;
+    out.push([2,"Cambiá un alimento",
+      "<b>"+esc(peor.n)+"</b>"+(peor.v>1?" ("+peor.v+" veces en el día)":"")+
+      " te costó <b>"+Math.round(peor.k)+" kcal</b> y te dio "+unDec(peor.p)+" g de proteína."+
+      (top?" Con esas mismas calorías, "+esc(top[0].toLowerCase())+" te habría dado "+equiv+" g.":"")]);
+  }
+  // 3. una comida que quedó muy por debajo
+  let floja=null;
+  idxDia().forEach(i=>{
+    const arr=(d.items[i]||[]).filter(x=>x.ck);
+    if(!arr.length)return;
+    const kk=arr.reduce((a,x)=>a+x.k*(x.q||1),0), ref=refBase(i)[0];
+    if(ref>0&&kk<ref*0.6&&(!floja||kk/ref<floja.r))floja={n:COMIDAS[i].n,k:kk,ref:ref,r:kk/ref};
+  });
+  if(floja)out.push([3,"Una comida quedó corta",
+    "Tu "+esc(floja.n.toLowerCase())+" quedó en <b>"+Math.round(floja.k)+" kcal</b> de las "+Math.round(floja.ref)+
+    " previstas. Comer de menos en una comida te deja con hambre en la siguiente."]);
+  // 4. calorías del día
+  if(S.kcal>0&&kc<S.kcal*0.82)
+    out.push([4,"Comiste poco",
+      ayer+" sumaste <b>"+Math.round(kc)+" kcal</b> de "+S.kcal+". Bajar comiendo muy poco te hace perder músculo junto con la grasa."]);
+  else if(S.kcal>0&&kc>S.kcal*1.12)
+    out.push([4,"Te pasaste del día",
+      ayer+" sumaste <b>"+Math.round(kc)+" kcal</b> de "+S.kcal+". Un día no arruina nada, pero si se repite se nota."]);
+  // 5. agua
+  const liq=(d.agua||0)+mlBeb(d);
+  if(S.meta>0&&liq<S.meta*0.75)
+    out.push([5,"Tomá más agua",ayer+" llegaste a <b>"+liq+" ml</b> de "+S.meta+"."]);
+  // 6. hace varios días que no entrena
+  if((S.mods||{}).entreno!==false){
+    const ks=Object.keys(S.dias||{}).sort().filter(x=>x<=verK());
+    let sin=0;
+    for(let i=ks.length-1;i>=0&&sin<9;i--){ if(S.dias[ks[i]].entreno)break; sin++; }
+    if(sin>=3)out.push([6,"Hace "+sin+" días que no entrenás",
+      "La proteína sin estímulo no construye nada. Aunque sea una rutina corta."]);
+  }
+  out.sort((a,b)=>a[0]-b[0]);
+  if(!out.length)out.push([9,"Vas bien",
+    ayer+" cerraste en <b>"+Math.round(kc)+" kcal</b> y <b>"+unDec(pr)+" g</b> de proteína. Repetí el mismo esquema hoy."]);
+  return out.slice(0,3);
+}
+function pintarSug(){
+  const c=$("#c-sug"), t=$("#t-sug"); if(!c)return;
+  const d=dia();
+  const lista=(esHoy()&&!d.sugOff)?sugerencias():[];
+  const hay=lista.length>0;
+  c.classList.toggle("hide",!hay); t.classList.toggle("hide",!hay);
+  if(!hay)return;
+  c.innerHTML=lista.map(x=>'<div class="sug"><b>'+esc(x[1])+'</b><p>'+x[2]+'</p></div>').join("")+
+    '<button class="sug-ok" id="b-sug-ok">Entendido</button>';
+  $("#b-sug-ok").onclick=()=>{dia().sugOff=true;guardar();pintarSug();};
+}
+
 function pintar(){
-  [pintarNav,pintarEstado,pintarEtapas,pintarAgua,pintarCafe,pintarChecks,pintarComidasHoy,pintarPeso,pintarEvitar]
+  [pintarNav,pintarEstado,pintarEtapas,pintarAgua,pintarCafe,pintarChecks,pintarComidasHoy,pintarPeso,pintarEvitar,pintarSug]
     .forEach(f=>{try{f();}catch(e){console.error("fallo en "+f.name,e);}});
 }
 
