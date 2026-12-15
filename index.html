@@ -268,6 +268,14 @@ header.top .fecha{font-size:14px;opacity:.78;text-transform:capitalize}
 .ti .nm{flex:1;font-size:15.5px}
 .ti.on .nm{color:var(--muted)}
 .ti.on .nm b{color:var(--ok)}
+.ti .nm i.gr{display:inline-block;font-style:normal;width:19px;height:19px;line-height:19px;
+  text-align:center;border-radius:50%;font-size:11.5px;font-weight:800;color:#fff;margin-right:6px;
+  vertical-align:1px}
+i.gr.g1,b.g1{background:#1A6A6A} i.gr.g2,b.g2{background:#3E8E5A}
+i.gr.g3,b.g3{background:#C98A2B} i.gr.g4,b.g4{background:#B25B8E}
+.orden{margin:8px 0 0;font-size:13.5px;color:var(--muted);line-height:1.6}
+.orden b{display:inline-block;width:17px;height:17px;line-height:17px;text-align:center;
+  border-radius:50%;color:#fff;font-size:11px;margin-right:2px}
 .ti .nm em{display:block;font-style:normal;font-size:12.5px;color:var(--muted);margin-top:1px}
 .ti .kc{font-size:12.5px;color:var(--muted);white-space:nowrap;font-variant-numeric:tabular-nums;text-align:right;padding-top:2px}
 .ti .kc .lap{color:var(--teal);font-size:12px}
@@ -524,6 +532,10 @@ svg.graf{width:100%;height:120px;display:block;margin-top:6px}
   </div>
   <div class="btns" style="margin-top:9px">
     <button class="btn gris" style="flex:1" id="b-imp-rep">Mi reporte</button>
+    <button class="btn gris" style="flex:1" id="b-imp-guia2">La guía</button>
+  </div>
+  <div class="btns" style="margin-top:9px">
+    <button class="btn gris" style="flex:1" id="b-imp-tabla2">Tabla de alimentos</button>
     <button class="btn" style="flex:1" id="b-imp-todo">Todo junto</button>
   </div>
   <p class="resu" id="aviso" style="margin-top:10px"></p>
@@ -574,6 +586,24 @@ svg.graf{width:100%;height:120px;display:block;margin-top:6px}
 <p class="resu" style="margin:10px 0 0;text-align:center">
   <button id="b-ev-reset" style="color:var(--muted);text-decoration:underline;font-size:14px">Volver a la lista sugerida</button>
 </p>
+
+<style>
+.faq{border-bottom:1px solid var(--line)}
+.faq:last-of-type{border-bottom:0}
+.faq summary{list-style:none;cursor:pointer;padding:13px 0;font-size:16px;font-weight:600;
+  display:flex;align-items:flex-start;gap:9px;line-height:1.3}
+.faq summary::-webkit-details-marker{display:none}
+.faq summary::before{content:"+";flex:0 0 20px;color:var(--teal);font-weight:800;font-size:19px;line-height:1.1}
+.faq[open] summary::before{content:"−"}
+.faq[open] summary{color:var(--teal)}
+.faq .rta{padding:0 0 14px 29px;font-size:15px;line-height:1.5;color:var(--muted)}
+.faq .rta b{color:var(--ink)}
+</style>
+<h2 class="tit" style="margin-top:24px">PREGUNTAS FRECUENTES</h2>
+<div class="card" id="c-guia"></div>
+<div class="btns" style="margin-top:12px">
+  <button class="btn gris" style="flex:1;color:var(--teal);border-color:var(--teal)" id="b-imp-guia">⎙ Imprimir la guía</button>
+</div>
 </section>
 
 </main>
@@ -635,9 +665,12 @@ const ETAPAS=[
 ];
 const FASES_DEF=[{"t": "SEMANAS 1 Y 2 · SIN LACTOSA", "x": "El batido con agua o leche deslactosada. El yogur, deslactosado. El queso en fetas podés dejarlo. Todo lo demás igual."}, {"t": "SEMANAS 3 Y 4 · SIN FERMENTABLES", "x": "Si no cambió nada, volvé a la leche normal y sacá cinco: cebolla, manzana verde del licuado, pera, pasas de uva y lentejas."}, {"t": "A PARTIR DE LA SEMANA 5", "x": "Quedate con lo que te funcionó. Si ninguna de las dos pruebas cambió nada, eso lo mira un médico antes de seguir tocando la comida."}];
 const ALIMENTOS_DEF=[["Aceite de oliva", "1 cucharada", 120, 0], ["Aceitunas", "1 unidad", 6, 0.05], ["Alfajor chico (tipo alfajorcito)", "1 unidad (25 g)", 102, 1.8], ["Alfajor común (Portezuelo, Punta Ballena)", "1 unidad (40 g)", 150, 2], ["Alfajor de panadería", "1 unidad (100 g)", 390, 7], ["Alfajor triple o grande", "1 unidad (60 g)", 255, 3.5], ["Almendras", "15 unidades (20 g)", 120, 4.5], ["Arroz blanco cocido", "1 puño (150 g)", 195, 4], ["Arroz integral cocido", "1 puño (150 g)", 165, 3.5], ["Asado de tira", "1 porción (150 g)", 420, 32], ["Atún al agua", "1 lata escurrida (80 g)", 90, 20], ["Avena", "3 cdas (30 g)", 115, 4], ["Azúcar", "1 cucharadita", 20, 0], ["Banana", "1 mediana", 105, 1.3], ["Batido de proteína con leche", "1 scoop + 250 ml", 280, 32], ["Boniato", "1 mediano (150 g)", 130, 2], ["Café con leche descremada", "1 taza (150 ml)", 50, 5], ["Carne vacuna magra asada", "1 palma (150 g)", 300, 45], ["Castañas de cajú", "15 g", 85, 2.7], ["Cerdo magro (carré)", "1 palma (150 g)", 270, 42], ["Cerveza", "1 vaso (330 ml)", 140, 1], ["Chocolate con leche", "1 fila (25 g)", 135, 2], ["Chocolate con maní", "1 barrita (30 g)", 155, 4], ["Chocolate negro 70%", "1 cuadradito (6 g)", 33, 0.6], ["Chorizo", "1 unidad (80 g)", 280, 12], ["Dulce de leche", "1 cucharada", 65, 1], ["Edulcorante", "1 medida o 1 sobrecito", 0, 0], ["Ensalada rusa", "1 taza (200 g)", 290, 4], ["Ensalada verde", "1 plato", 25, 2], ["Fideos cocidos", "1 puño (150 g)", 210, 7], ["Frutillas", "1 taza", 50, 1], ["Frutos secos (nuez, almendra)", "1 puño (30 g)", 190, 6], ["Galletitas María", "1 unidad (5 g)", 22, 0.4], ["Galletitas de agua", "1 unidad", 22, 0.5], ["Galletitas de arroz", "3 unidades", 70, 1.5], ["Galletitas dulces", "4 unidades", 110, 1.5], ["Gelatina light", "1 porción", 10, 1], ["Helado", "1 bocha", 140, 2.5], ["Huevo", "1 unidad", 78, 6.5], ["Huevo duro", "1 unidad", 78, 6.5], ["Huevo revuelto", "2 huevos", 180, 13], ["Jamón", "2 fetas (40 g)", 50, 7], ["Jugo light en polvo preparado", "1 vaso (250 ml)", 3, 0], ["Leche descremada", "1 vaso (250 ml)", 85, 8], ["Leche deslactosada", "1 vaso (250 ml)", 85, 8], ["Leche entera", "1 vaso (250 ml)", 160, 8], ["Lentejas cocidas", "1 puño (150 g)", 175, 13], ["Licuado verde", "1 vaso", 70, 2], ["Mandioca cocida", "1 porción (150 g)", 240, 2], ["Manteca", "1 cucharada", 100, 0], ["Manzana", "1 mediana", 95, 0.5], ["Maní", "1 puño (25 g)", 145, 6.5], ["Mayonesa", "1 cucharada", 95, 0], ["Mermelada casera", "1 cucharada", 55, 0.2], ["Mermelada común", "1 cucharada", 50, 0.1], ["Mermelada light", "1 cucharada", 15, 0], ["Miel", "1 cucharada", 64, 0.1], ["Milanesa de carne frita", "1 unidad (120 g)", 330, 22], ["Morcilla", "1 unidad (80 g)", 300, 10], ["Muslo de pollo con piel", "1 unidad (120 g)", 250, 24], ["Muzzarella", "1 porción (30 g)", 90, 6], ["Naranja", "1 grande", 85, 1.5], ["Nueces", "5 mitades (15 g)", 100, 2.3], ["Palta", "½ unidad", 160, 2], ["Pan francés", "1 unidad (60 g)", 165, 5], ["Pan integral en rebanadas", "1 rebanada (35 g)", 90, 3.5], ["Papa hervida o al horno", "1 mediana (150 g)", 130, 3], ["Pasas de uva", "1 puño (30 g)", 90, 1], ["Pechuga de pollo", "1 palma (150 g)", 250, 46], ["Pepino", "1 unidad", 20, 1], ["Pera", "1 mediana", 100, 0.6], ["Pescado blanco (merluza)", "1 palma (150 g)", 150, 30], ["Pizza de muzzarella", "1 porción grande", 285, 12], ["Polenta cocida", "1 taza (200 g)", 160, 3], ["Porotos cocidos", "1 puño (150 g)", 170, 11], ["Proteína en polvo", "1 scoop (30 g)", 120, 24], ["Queso en cubitos", "30 g", 100, 7], ["Queso en fetas", "1 feta (20 g)", 65, 4.5], ["Queso magro light", "1 feta (20 g)", 50, 4], ["Queso untable light", "2 cdas (30 g)", 55, 5], ["Quinoa cocida", "1 puño (150 g)", 180, 6.5], ["Refresco común", "1 vaso (250 ml)", 105, 0], ["Refresco light o agua saborizada", "1 vaso", 2, 0], ["Ricota", "2 cdas (50 g)", 85, 6], ["Semillas de girasol o zapallo", "1 cda (15 g)", 85, 3], ["Tomate", "1 unidad", 25, 1], ["Tostadas integrales", "2 unidades (30 g)", 110, 4], ["Verduras salteadas", "1 taza", 60, 2], ["Vino", "1 copa (150 ml)", 125, 0], ["Yogur descremado sin azúcar", "1 pote (200 g)", 70, 9], ["Yogur deslactosado", "1 pote (200 g)", 75, 8], ["Zanahoria o apio en bastones", "1 taza", 30, 1], ["Zapallo o calabaza", "1 taza (150 g)", 70, 2]];
-const EVITAR_DEF=[["Lácteos", "Leche común", "En el batido usá deslactosada o agua", "x"], ["Lácteos", "Yogur común", "Cambialo por deslactosado", "x"], ["Lácteos", "Queso untable y ricota", "", "x"], ["Lácteos", "Muzzarella y quesos blandos", "", "x"], ["Lácteos", "Dulce de leche, flan y postres de leche", "", "x"], ["Lácteos", "Helado de crema", "", "x"], ["Endulzantes", "Stevia pura de tienda natural", "Probada: no tiene relleno, no hincha", "ok"], ["Endulzantes", "Miel", "Mucha fructosa: de los que más hinchan", "?"], ["Lácteos", "Queso en fetas tipo sándwich", "Queso duro: casi no tiene lactosa", "ok"], ["Lácteos", "Leche y yogur deslactosados", "", "ok"], ["Bebidas", "Café solo", "", "ok"], ["Bebidas", "Té", "", "ok"], ["Bebidas", "Mate", "", "ok"], ["Bebidas", "Jugo light en polvo (Clight)", "Sucralosa y acesulfame-K, sin polioles", "ok"], ["Proteínas", "Carne vacuna magra", "", "ok"], ["Proteínas", "Pollo", "", "ok"], ["Proteínas", "Cerdo magro", "", "ok"], ["Proteínas", "Pescado y atún al agua", "", "ok"], ["Proteínas", "Huevos", "", "ok"], ["Almidones", "Arroz blanco o integral", "", "ok"], ["Almidones", "Papa", "", "ok"], ["Almidones", "Boniato", "", "ok"], ["Almidones", "Mandioca", "", "ok"], ["Almidones", "Fideos", "", "ok"], ["Almidones", "Polenta", "", "ok"], ["Verduras", "Tomate", "", "ok"], ["Verduras", "Pepino", "", "ok"], ["Verduras", "Lechuga y espinaca", "", "ok"], ["Verduras", "Zapallito y zucchini", "", "ok"], ["Verduras", "Zanahoria", "", "ok"], ["Verduras", "Zapallo", "", "ok"], ["Verduras", "Ají o morrón", "", "ok"], ["Frutas", "Naranja y mandarina", "", "ok"], ["Frutas", "Frutilla", "", "ok"], ["Frutas", "Banana", "", "ok"], ["Frutas", "Ananá", "", "ok"], ["Grasas", "Aceite de oliva", "", "ok"], ["Grasas", "Palta", "", "ok"], ["Grasas", "Aceitunas", "", "ok"], ["Grasas", "Frutos secos y maní sin sal", "", "ok"], ["Verduras", "Cebolla", "Sale en las semanas 3 y 4", "?"], ["Verduras", "Ajo", "Misma familia que la cebolla", "?"], ["Frutas", "Manzana verde del licuado", "Sale en las semanas 3 y 4", "?"], ["Frutas", "Pera", "Sale en las semanas 3 y 4", "?"], ["Frutas", "Pasas de uva", "Sale en las semanas 3 y 4", "?"], ["Legumbres", "Lentejas", "Sale en las semanas 3 y 4", "?"], ["Legumbres", "Garbanzos y porotos", "Misma familia que las lentejas", "?"], ["Verduras", "Repollo, coliflor y brócoli", "Misma familia", "?"], ["Panificados", "Pan francés (el blanco de panadería)", "Mucha miga y levadura", "?"], ["Panificados", "Facturas y bizcochos", "", "?"], ["Bebidas", "Cerveza y refrescos con gas", "El gas infla por sí solo", "?"]];
+const EVITAR_DEF=[["Lácteos", "Leche común", "Probado: no te cae mal", "ok"], ["Lácteos", "Yogur común", "", "ok"], ["Lácteos", "Queso untable y ricota", "", "ok"], ["Lácteos", "Muzzarella y quesos blandos", "", "ok"], ["Lácteos", "Dulce de leche, flan y postres de leche", "", "ok"], ["Lácteos", "Helado de crema", "", "ok"], ["Endulzantes", "Stevia pura de tienda natural", "Probada: no tiene relleno, no hincha", "ok"], ["Endulzantes", "Miel", "Mucha fructosa: de los que más hinchan", "x"], ["Lácteos", "Queso en fetas tipo sándwich", "Queso duro: casi no tiene lactosa", "ok"], ["Lácteos", "Leche y yogur deslactosados", "", "ok"], ["Bebidas", "Café solo", "", "ok"], ["Bebidas", "Té", "", "ok"], ["Bebidas", "Mate", "", "ok"], ["Bebidas", "Jugo light en polvo (Clight)", "Sucralosa y acesulfame-K, sin polioles", "ok"], ["Proteínas", "Carne vacuna magra", "", "ok"], ["Proteínas", "Pollo", "", "ok"], ["Proteínas", "Cerdo magro", "", "ok"], ["Proteínas", "Pescado y atún al agua", "", "ok"], ["Proteínas", "Huevos", "", "ok"], ["Almidones", "Arroz blanco o integral", "", "ok"], ["Almidones", "Papa", "", "ok"], ["Almidones", "Boniato", "", "ok"], ["Almidones", "Mandioca", "", "ok"], ["Almidones", "Fideos", "", "ok"], ["Almidones", "Polenta", "", "ok"], ["Verduras", "Tomate", "", "ok"], ["Verduras", "Pepino", "", "ok"], ["Verduras", "Lechuga y espinaca", "", "ok"], ["Verduras", "Zapallito y zucchini", "", "ok"], ["Verduras", "Zanahoria", "", "ok"], ["Verduras", "Zapallo", "", "ok"], ["Verduras", "Ají o morrón", "", "ok"], ["Frutas", "Naranja y mandarina", "", "ok"], ["Frutas", "Frutilla", "", "ok"], ["Frutas", "Banana", "", "ok"], ["Frutas", "Ananá", "", "ok"], ["Grasas", "Aceite de oliva", "", "ok"], ["Grasas", "Palta", "", "ok"], ["Grasas", "Aceitunas", "", "ok"], ["Grasas", "Frutos secos y maní sin sal", "", "ok"], ["Verduras", "Cebolla", "Fuera estas dos semanas", "x"], ["Verduras", "Ajo", "Misma familia que la cebolla", "x"], ["Frutas", "Manzana verde del licuado", "Fuera estas dos semanas", "x"], ["Frutas", "Pera", "Fuera estas dos semanas", "x"], ["Frutas", "Pasas de uva", "Fuera estas dos semanas", "x"], ["Legumbres", "Lentejas", "Fuera estas dos semanas", "x"], ["Legumbres", "Garbanzos y porotos", "Misma familia que las lentejas", "x"], ["Verduras", "Repollo, coliflor y brócoli", "Misma familia", "x"], ["Panificados", "Pan francés (el blanco de panadería)", "Mucha miga y levadura", "?"], ["Panificados", "Facturas y bizcochos", "", "?"], ["Bebidas", "Cerveza y refrescos con gas", "El gas infla por sí solo", "?"]];
 const ETIQ_DEF={"t": "Mirá siempre la etiqueta", "x": "Lo que más hincha no está en la lista de arriba: está escrito chico en productos que parecen sanos. Si leés alguno de estos, dejalo en la góndola.", "terminos": ["sorbitol", "maltitol", "xilitol", "eritritol", "isomalt", "manitol", "lactitol", "jarabe de maíz de alta fructosa", "inulina", "polidextrosa"], "donde": ["Chicles y caramelos sin azúcar", "Mermelada y dulces light", "Refrescos dietéticos y aguas saborizadas", "Yogur 0% con edulcorante", "Barritas y galletitas de proteína", "Helados y postres sin azúcar"]};
 let EVITAR=EVITAR_DEF, ETIQ=ETIQ_DEF;
+const GUIA_DEF=[{"p": "¿Qué rompe el ayuno y qué no?", "r": "<b>No rompen:</b> agua, café solo, té, mate, jugo light en polvo (3 kcal el vaso), edulcorantes de cualquier tipo y la creatina en polvo sola.<br><br><b>Sí rompen:</b> todo lo que tenga calorías de verdad. Un vaso de leche de 250 ml son 85 kcal y 8 g de proteína; el batido de proteína, 280 kcal; una cucharada de miel, 64.<br><br>La regla corta: <b>si tiene proteína o azúcar, rompe el ayuno.</b> Un chorrito de 10 o 20 ml de leche en el café son 3 a 7 calorías y no cuentan."}, {"p": "¿El café, el té y el mate cuentan como agua?", "r": "Sí. Los ensayos que compararon café contra agua no encontraron diferencias en la hidratación de quienes toman café todos los días, y con el té negro pasa lo mismo.<br><br>El efecto diurético de la cafeína recién aparece arriba de <b>6 mg por kilo de peso</b>: para 90 kg son unas 6 tazas de café de una sentada. Con 2 o 3 estás lejos.<br><br>La app los suma al agua del día. Los mililitros de cada taza los cambiás tocando el renglón verde de esa tarjeta."}, {"p": "¿Puedo endulzar? ¿Con qué?", "r": "Sí. Stevia, sucralosa, acesulfame-K y aspartamo no tienen calorías y no rompen el ayuno.<br><br><b>Cuidado con los \"sin azúcar\" y \"light\".</b> Muchos llevan polioles —sorbitol, maltitol, xilitol, eritritol— y son de los que más hinchan, bastante más que el azúcar común.<br><br>Si comprás stevia, fijate que sea pura: la de supermercado suele traer relleno. La miel y el azúcar sí rompen el ayuno."}, {"p": "Descremada no es lo mismo que deslactosada", "r": "Son dos cosas distintas y se confunden todo el tiempo.<br><br><b>Descremada:</b> le sacaron la grasa. La lactosa queda igual.<br><b>Deslactosada:</b> le agregaron la enzima lactasa, que parte la lactosa.<br><br>Si estás probando sacar lactosa, la descremada no te sirve. Buscá en el envase \"sin lactosa\", \"deslactosado\" o \"0% lactosa\".<br><br>Un vaso de 250 ml tiene unos 12 g de lactosa; un chorrito de 20 ml, 1 g. La mayoría de la gente que no la tolera recién tiene síntomas pasando los 12 g."}, {"p": "¿Cómo encuentro qué me hincha?", "r": "<b>Una cosa por vez, dos semanas cada una.</b> Si sacás cinco cosas juntas y mejorás, no vas a saber cuál era.<br><br>Sacá un grupo, esperá dos semanas y volvé a meterlo. Si la hinchazón vuelve, lo encontraste. Si no cambió nada, ese no era: devolvelo a la lista verde y probá el siguiente.<br><br>Los sospechosos habituales: lácteos, cebolla y ajo, manzana, pera, pasas de uva, lentejas y porotos, repollo y coliflor, miel, y los productos \"sin azúcar\" con polioles.<br><br>Usá las tres listas de esta pantalla para llevar la cuenta: tocá ⊘, ✓ o ? en cada alimento."}, {"p": "¿En qué orden conviene comer?", "r": "<b>Primero la proteína y las grasas buenas, después las verduras, después los carbohidratos y la fruta o el dulce al final.</b><br><br>No es un invento: comer las verduras y la proteína antes que el carbohidrato baja el pico de azúcar y de insulina después de comer. En personas con prediabetes el pico se atenúa más del 40 %, y en adultos sanos la secuencia también reduce la glucosa y la insulina y te deja más lleno.<br><br>Lo que más pesa es que <b>el carbohidrato vaya último</b>: el pan, el arroz, la papa, los fideos y la fruta. No hace falta cronometrar nada; alcanza con empezar por el plato de proteína y verdura y dejar el resto para después.<br><br>En cada comida vas a ver un número de color al lado de cada alimento, con el orden sugerido abajo."}, {"p": "¿Cómo llego a la proteína del día?", "r": "Mirá la <b>proteína por cada 100 kcal</b>, no la proteína sola. Esa columna está en la Tabla de alimentos, al final del Menú.<br><br><b>Lo que más rinde:</b> atún al agua 22 g, merluza 20, proteína en polvo 20, pollo 18, carne magra 15.<br><b>Lo que menos:</b> chorizo 4,3, arroz 2,1, ensalada rusa 1,4.<br><br>Regla simple: <b>cada comida necesita su ancla de proteína.</b> Una palma de carne, pollo o pescado, o dos huevos, o una lata de atún. La comida que no tiene ancla, no suma."}, {"p": "¿Y los dulces, los alfajores, el chocolate?", "r": "No hay alimento prohibido, hay cantidades. Un alfajorcito son 102 kcal, uno común 150, uno triple 258 y uno de panadería cerca de 390.<br><br>El problema no es el azúcar, es que no llenan: un alfajor triple son 258 kcal con 3,5 g de proteína, las mismas calorías que una merienda completa que te da 14 g. Comés lo mismo y a la hora tenés hambre.<br><br>Si vas a comer algo dulce, que sea <b>dentro de la ventana y después de una comida con proteína</b>, nunca en ayunas con el café de la mañana."}, {"p": "¿Cuánta agua tengo que tomar?", "r": "La cuenta: <b>tu peso dividido 7, en vasos de 250 ml.</b> Para 90 kg son 13 vasos, unos 3.200 ml.<br><br>Se le suman el café, el té, el mate y el jugo light. Si tomás de a sorbos, cargá la botella entera recién cuando la terminaste, así el número no te miente."}, {"p": "¿El gasto del entrenamiento se descuenta de la meta?", "r": "<b>No.</b> Tu meta de calorías ya está calculada contando los días que entrenás. El número del gasto está para que veas el esfuerzo, no para comer de más.<br><br>Es el error más común: entrenar, ver \"gasté 500 kcal\" y comérselas. Ahí el día queda empatado."}, {"p": "¿Qué pasa si un día me paso?", "r": "Nada. Lo que mueve la aguja es el promedio de la semana, no un día suelto. Un día 400 kcal arriba se compensa solo si los otros seis están en orden.<br><br>Donde sí se nota es en lo que se repite: 300 kcal de más todos los días son alrededor de 1,2 kg de grasa por mes.<br><br>Por eso conviene tener un día fijo a gusto, en vez de picotear de más todos los días sin darte cuenta."}, {"p": "¿Por qué tildar la comida mueve el reloj del ayuno?", "r": "Porque el ayuno se cuenta desde que <b>terminás</b> de comer, no desde que empezás.<br><br>Cada alimento que tildás corre la hora de esa comida, así queda la del último bocado. Si marcaste algo por error, destildalo y el reloj vuelve solo a la comida anterior.<br><br>Si comiste a otra hora de la que figura, tocá la hora al lado del nombre de la comida y ponela a mano. Esa ya no se mueve."}, {"p": "¿Cuántas veces me peso?", "r": "Una vez por semana alcanza, siempre el mismo día, a la misma hora, en ayunas y después del baño.<br><br>El peso de un día no significa casi nada: entre la sal, el agua y lo que tengas en el intestino podés variar un kilo y medio de un día para el otro.<br><br><b>Medí también la cintura.</b> Muchas veces la balanza no se mueve y la cintura sí, sobre todo si estás entrenando: ganás músculo y perdés grasa al mismo tiempo."}];
+let GUIA=GUIA_DEF;
+
 let PLANES=PLANES_DEF, FASES=FASES_DEF, ALIMENTOS=ALIMENTOS_DEF;
 let COMIDAS=PLANES[0].comidas;
 const DEF={abre:"13:30",cierra:"22:00",meta:2800,botella:750,kcal:2100,prot:165,plan:"mario",tipo:"16:8",mods:{creatina:true,batido:true,entreno:true},inicio:"",dias:{},pesos:[],ev:{},evp:[],ultimaM:false,ml:{cafe:100,te:250,mate:500,jugo:250}};
@@ -725,6 +758,7 @@ function aplicarDatos(p){
   if(p.alimentos)ALIMENTOS=p.alimentos;
   if(p.evitar&&p.evitar.length)EVITAR=p.evitar;
   if(p.etiqueta)ETIQ=p.etiqueta;
+  if(p.guia&&p.guia.length)GUIA=p.guia;
   usarPlan(S.plan,true);
 }
 function usarPlan(id,callado){
@@ -945,13 +979,19 @@ function pintarComidasHoy(){
        if(rk0>0)h+='<p class="resu" style="margin:6px 0 0">Te conviene llegar a unas <b>'+Math.round(rk0)+' kcal</b> acá.</p>';}
     {
       items.forEach((x,j)=>{
+        const gr=grupoDe(x.n);
         h+='<div class="ti'+(x.ck?" on":"")+'"><button class="bx" data-tick="'+i+'_'+j+'">✓</button>'+
-           '<span class="nm">'+esc(x.n)+'<em>'+esc(medidaAjustada(x))+'</em></span>'+
+           '<span class="nm">'+(gr?'<i class="gr g'+gr+'">'+gr+'</i>':'')+esc(x.n)+
+             '<em>'+esc(medidaAjustada(x))+'</em></span>'+
            '<button class="kc" data-cant="'+i+'_'+j+'">'+Math.round(x.k*(x.q||1))+' kcal<br>'+
              'prot '+unDec(x.p*(x.q||1))+' g <span class="lap">✎</span></button>'+
            '<button class="saca" data-saca="'+i+'_'+j+'">×</button></div>';
       });
       if(items.length){
+        const gs=[...new Set(items.map(x=>grupoDe(x.n)).filter(g=>g>0))].sort();
+        if(gs.length>1)
+          h+='<p class="orden">Comé en este orden: '+
+            gs.map(g=>'<b class="g'+g+'">'+g+'</b> '+GRUPOS[g][0].toLowerCase()).join(" → ")+'.</p>';
         const [ak,ap]=armado(i), [rk,rp]=refComida(i);
         if(rk>0){
           const dif=ak-rk, ya=(items||[]).some(x=>x.ck);
@@ -1122,6 +1162,11 @@ const EV_BLOQ=[["x","⊘ NO COMER AHORA","Mientras dure la prueba. No los compre
                ["q","? PARA PROBAR DESPUÉS","Salen en la siguiente etapa. Por ahora comelos normal."]];
 const evLista=()=>EVITAR.concat(S.evp||[]);
 const evEst=(it)=>(S.ev||{})[it[1]]||it[3]||"ok";
+function pintarGuia(){
+  const c=$("#c-guia"); if(!c)return;
+  c.innerHTML=(GUIA||[]).map(g=>'<details class="faq"><summary>'+esc(g.p)+
+    '</summary><div class="rta">'+g.r+'</div></details>').join("");
+}
 function pintarEvitar(){
   const cont=$("#ev-listas"); if(!cont)return;
   const todos=evLista(), propios=(S.evp||[]).map(a=>a[1]);
@@ -1262,6 +1307,8 @@ function sugerencias(){
     if(sin>=3)out.push([6,"Hace "+sin+" días que no entrenás",
       "La proteína sin estímulo no construye nada. Aunque sea una rutina corta."]);
   }
+  if(!(S.kcal>0))out.push([0,"Calculá tus metas",
+    "Sin tus metas no te puedo decir si vas bien o te quedás corto. En Ajustes, <b>Calcular mis metas</b>: te pide peso, altura, edad y cuánto te movés, y sale en un minuto."]);
   out.sort((a,b)=>a[0]-b[0]);
   if(!out.length)out.push([9,"Vas bien",
     ayer+" cerraste en <b>"+Math.round(kc)+" kcal</b> y <b>"+unDec(pr)+" g</b> de proteína. Repetí el mismo esquema hoy."]);
@@ -1302,7 +1349,7 @@ function pintarTabla(){
 }
 
 function pintar(){
-  [pintarNav,pintarEstado,pintarEtapas,pintarAgua,pintarCafe,pintarChecks,pintarComidasHoy,pintarPeso,pintarEvitar,pintarSug]
+  [pintarNav,pintarEstado,pintarEtapas,pintarAgua,pintarCafe,pintarChecks,pintarComidasHoy,pintarPeso,pintarEvitar,pintarSug,pintarGuia]
     .forEach(f=>{try{f();}catch(e){console.error("fallo en "+f.name,e);}});
 }
 
@@ -1410,6 +1457,25 @@ function cantTxt(n,pal){
   if(Math.abs(n-0.25)<0.001)return "¼ "+(SING[pal]||pal);
   num=(Math.round(n*100)/100).toString().replace(".",",");
   return num+" "+nom;
+}
+// --- en qué orden conviene comer: proteína y grasas, verduras, carbohidratos, fruta ---
+const GRUPOS=[["",""],
+  ["Proteína y grasas","var(--teal)"],
+  ["Verduras","#3E8E5A"],
+  ["Carbohidratos","#C98A2B"],
+  ["Fruta y dulce","#B25B8E"]];
+function grupoDe(nombre){
+  const t=(nombre||"").toLowerCase()
+    .replace(/sin az[uú]car/g,"").replace(/al agua/g,"").replace(/de agua/g,"");
+  // bebidas: solo si el nombre EMPIEZA con la bebida (si no, "tomate" cae en mate)
+  if(/^(agua|caf[eé]|t[eé]|mate|jugo|refresco|licuado|vino|cerveza|infusi[oó]n|bebida)([ ,]|$)/.test(t))return 0;
+  if(/dulce de leche|chocolate|helado|alfajor|mermelada|miel|az[uú]car|torta|factura|bizcocho|galletita dulce|postre|flan/.test(t))return 4;
+  if(/manzana|banana|pera|naranja|mandarina|frutilla|anan[aá]|durazno|uva|pasas|kiwi|mel[oó]n|sand[ií]a|ciruela|higo|fruta/.test(t))return 4;
+  if(/ensalada|lechuga|tomate|pepino|zapallito|zucchini|zanahoria|zapallo|calabaza|verdura|br[oó]coli|coliflor|repollo|espinaca|acelga|cebolla|aj[ií]|morr[oó]n|apio|champi|berenjena|chaucha|remolacha|palmito|pickles/.test(t))return 2;
+  if(/pan|arroz|fideo|papa|boniato|mandioca|polenta|galleta|tostada|avena|cereal|quinoa|choclo|pizza|empanada|tarta|pur[eé]/.test(t))return 3;
+  if(/pollo|carne|cerdo|pescado|merluza|at[uú]n|huevo|jam[oó]n|prote[ií]na|batido|yogur|queso|ricota|leche|milanesa|hamburguesa|chorizo|salchicha|lomo|peceto|bife|pavo|cordero|lenteja|garbanzo|poroto|soja|mondongo|h[ií]gado|morcilla|ternera|vacun|nalga|cuadril|asado|costilla|pechuga|pescader|salm[oó]n|surub[ií]|corvina|brotola|calamar|camar[oó]n/.test(t))return 1;
+  if(/aceite|palta|aceituna|fruto seco|man[ií]|almendra|nuez|nueces|semilla|mayonesa|manteca/.test(t))return 1;
+  return 3;
 }
 function medidaAjustada(x){
   const q=x.q||1; if(Math.abs(q-1)<0.01)return x.m;
@@ -2038,6 +2104,13 @@ function impTabla(){
   h+='</tbody></table>';
   return h;
 }
+function impGuia(){
+  let h=impCab("Guía: preguntas frecuentes");
+  (GUIA||[]).forEach(g=>{
+    h+='<h2>'+esc(g.p)+'</h2><p>'+g.r.replace(/<br>/g,"<br/>")+'</p>';
+  });
+  return h;
+}
 function impReporte(){
   let h=impCab("Lo que llevo hecho");
   const ks=Object.keys(S.dias||{}).sort();
@@ -2089,6 +2162,7 @@ function imprimir(que){
   try{
     if(que==="menu"||que==="todo")partes.push(impMenu());
     if(que==="tabla"||que==="todo")partes.push(impTabla());
+    if(que==="guia"||que==="todo")partes.push(impGuia());
     if(que==="evitar"||que==="todo")partes.push(impEvitar());
     if(que==="reporte"||que==="todo")partes.push(impReporte());
   }catch(e){console.error("armando la hoja",e);}
@@ -2097,7 +2171,8 @@ function imprimir(que){
   setTimeout(()=>{try{window.print();}catch(e){}},80);
 }
 [["#b-imp-menu","menu"],["#b-imp-evitar","evitar"],["#b-imp-rep","reporte"],["#b-imp-todo","todo"],
- ["#b-imp-menu2","menu"],["#b-imp-evitar2","evitar"],["#b-imp-tabla","tabla"]].forEach(a=>{
+ ["#b-imp-menu2","menu"],["#b-imp-evitar2","evitar"],["#b-imp-tabla","tabla"],["#b-imp-guia","guia"],
+ ["#b-imp-guia2","guia"],["#b-imp-tabla2","tabla"]].forEach(a=>{
   const el=$(a[0]); if(el)el.onclick=()=>imprimir(a[1]);
 });
 
@@ -2106,12 +2181,12 @@ setInterval(()=>{try{pintarEstado();pintarEtapas();}catch(e){}},30000);
 // El plan vive en datos.json, al lado de este archivo. Si no se puede leer
 // (abierto como archivo suelto, sin internet la primera vez) usa el de adentro.
 try{const cache=localStorage.getItem(KPLAN);
-    if(cache){const p=JSON.parse(cache);aplicarDatos(p);pintarPlanes();pintarComidasHoy();pintarListaComidas();pintarEvitar();pintarTabla();}}catch(e){}
+    if(cache){const p=JSON.parse(cache);aplicarDatos(p);pintarPlanes();pintarComidasHoy();pintarListaComidas();pintarEvitar();pintarTabla();pintarGuia();}}catch(e){}
 fetch("datos.json",{cache:"no-store"}).then(r=>r.ok?r.json():null).then(p=>{
   if(!p||(!p.planes&&!p.comidas))return;
   aplicarDatos(p);
   try{localStorage.setItem(KPLAN,JSON.stringify(p));}catch(e){}
-  pintarPlanes(); pintarComidasHoy(); pintarListaComidas(); pintarEvitar(); pintarTabla();
+  pintarPlanes(); pintarComidasHoy(); pintarListaComidas(); pintarEvitar(); pintarTabla(); pintarGuia();
 }).catch(()=>{});
 document.addEventListener("visibilitychange",()=>{if(!document.hidden)pintar();});
 </script>
