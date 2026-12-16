@@ -382,6 +382,8 @@ i.gr.g3,b.g3{background:#C98A2B} i.gr.g4,b.g4{background:#B25B8E}
 .todos:active{opacity:.75}
 .saca{flex:0 0 26px;color:var(--muted);font-size:19px;text-align:center}
 .hoja{position:fixed;left:0;right:0;top:0;height:100%;background:rgba(20,27,34,.5);z-index:50;display:flex;align-items:flex-end}
+.pan-bus{height:82vh}
+.h-cuenta{margin:8px 2px 0;font-size:12px;color:var(--muted);font-weight:600}
 .hoja .pan{background:var(--card);width:100%;max-height:82vh;min-height:0;border-radius:18px 18px 0 0;padding:14px 14px calc(14px + env(safe-area-inset-bottom));display:flex;flex-direction:column}
 .hoja input{font:inherit;font-size:16px;padding:12px;border-radius:12px;border:1.5px solid var(--line);background:var(--bg);color:var(--ink);width:100%}
 .hoja ul{list-style:none;margin:10px 0 0;padding:0;overflow-y:auto;-webkit-overflow-scrolling:touch;flex:1 1 0;min-height:120px}
@@ -1243,7 +1245,8 @@ function pintarComidasHoy(){
             }else{
               h+=' Subir lo que ya hay no alcanza'+
                  (alcanza>1?' (daría '+unDec(alcanza)+' g más como mucho)':'')+
-                 ': hace falta sumar una fuente de proteína.';
+                 ': conviene sumar una fuente de proteína.'+
+                 ' <button class="acomodar" data-acomodar="'+i+'">Acomodar igual</button>';
               if(sugs.length) h+='<span class="sum">'+sugs.map(a=>
                  '<button class="sumprot" data-sum="'+i+'|'+esc(a[0])+'">+ '+esc(a[0])+
                  ' <i>'+unDec(a[3])+' g</i></button>').join("")+'</span>';
@@ -1632,9 +1635,13 @@ function pintarAyunoSem(){
 // Sin esto, acomodar llegaba a pedir un litro de leche para cerrar la proteína.
 function topeQ(x){
   const g=grupoDe(x.n), m=medidaRef(x);
+  const ml=/(\d+(?:[.,]\d+)?)\s*(ml|cc|l)\b/i.exec(m||"");
+  if(ml){                                  // liquido: se mide en ml, no en gramos
+    let base=parseFloat(ml[1].replace(",","."));
+    if(/^l$/i.test(ml[2]))base*=1000;
+    return base>0?Math.max(1,Math.min(2.5,600/base)):2;   // nunca mas de 600 ml de una cosa
+  }
   let t = g===0?1.5 : g===2?3 : g===1?2 : g===3?2 : 1.5;
-  const ml=/(\d+(?:[.,]\d+)?)\s*(ml|cc)\b/i.exec(m||"");
-  if(ml){ const base=parseFloat(ml[1].replace(",",".")); if(base>0)t=Math.min(t,500/base); }
   const gr=gramosDe(m);
   if(gr&&g!==2){ const tope=(g===1?250:g===3?250:150); if(gr[0]>0)t=Math.min(t,tope/gr[0]); }
   return Math.max(1,t);
@@ -1686,7 +1693,7 @@ function acomodarComida(i){
       fp=a; fr=b;
     }
   }
-  const topados=[];
+  const topados=[], qPrev=arr.map(x=>x.q||1);
   arr.forEach(x=>{
     const q0=x.q||1;
     let q=q0*(dens(x)>=7?fp:fr);
@@ -1712,6 +1719,26 @@ function acomodarComida(i){
       x.q=Math.round(q*1000)/1000;
     });
   }
+  // Red de seguridad: si el reparto dejo la comida mas lejos de la meta que antes,
+  // se vuelve atras y se escala parejo solo por calorias.
+  const err=()=>{
+    const k=arr.reduce((a,x)=>a+x.k*(x.q||1),0), pp=arr.reduce((a,x)=>a+x.p*(x.q||1),0);
+    return Math.abs(k-rk)/Math.max(1,rk)*2 + (rp>0?Math.abs(pp-rp)/rp:0);
+  };
+  const eNuevo=err();
+  const qNuevo=arr.map(x=>x.q||1);
+  arr.forEach((x,n)=>x.q=qPrev[n]);
+  const ePrev=err();
+  arr.forEach(x=>{                                   // candidato simple: todo por igual a kcal
+    let q=(x.q||1)*(rk/ak), tq=topeQ(x), q0=x.q||1;
+    if(q>q0&&q>tq)q=Math.max(q0,tq);
+    const g=gramosDe(medidaRef(x));
+    x.q=g?Math.max(5,Math.round(g[0]*q/5)*5)/g[0]:Math.max(0.25,Math.round(q*4)/4);
+  });
+  const eSimple=err(), qSimple=arr.map(x=>x.q||1);
+  const mejor = (eNuevo<=eSimple&&eNuevo<=ePrev) ? qNuevo
+              : (eSimple<=ePrev) ? qSimple : qPrev;
+  arr.forEach((x,n)=>x.q=Math.round(mejor[n]*1000)/1000);
   d.topados=topados.length?topados:null;
   guardar(); pintarComidasHoy(); pintarEstado(); pintarEtapas();
 }
@@ -2315,10 +2342,11 @@ function hojaNuevoAlim(i,nombre){
 }
 function abrirHoja(i){
   const w=document.createElement("div"); w.className="hoja";
-  w.innerHTML='<div class="pan"><input id="h-bus" type="search" placeholder="Buscar alimento…" autocomplete="off">'+
+  w.innerHTML='<div class="pan pan-bus"><input id="h-bus" type="search" placeholder="Buscar alimento…" autocomplete="off">'+
               '<div class="ord"><button data-ord="az" class="on">A-Z</button>'+
               '<button data-ord="prot">Más proteína</button>'+
               '<button data-ord="poco">Menos calorías</button></div>'+
+              '<p class="h-cuenta" id="h-cuenta"></p>'+
               '<ul id="h-lista"></ul><div class="cerrar">Cerrar</div></div>';
   montarHoja(w);
   const lista=w.querySelector("#h-lista"), bus=w.querySelector("#h-bus");
@@ -2331,7 +2359,12 @@ function abrirHoja(i){
     if(q)r=r.slice().sort((a,b)=>enNombre(a,q)-enNombre(b,q));
     if(orden==="prot") r=r.slice().sort((a,b)=>dens(b)-dens(a));
     else if(orden==="poco") r=r.slice().sort((a,b)=>a[2]-b[2]);
+    const hay=r.length;
     r=r.slice(0,80);
+    const cu=w.querySelector("#h-cuenta");
+    if(cu)cu.textContent = !q ? hay+" alimentos"
+      : hay===0 ? "No encontré nada con \u201c"+q+"\u201d. Probá con una sola palabra."
+      : hay===1 ? "1 resultado" : hay+" resultados"+(hay>80?" (se muestran los primeros 80)":"");
     lista.innerHTML=r.map(a=>{
       const dd=dens(a);
       const tag = dd>=12 ? '<i class="dp alta">'+unDec(dd)+' g/100 kcal</i>'
@@ -2834,10 +2867,11 @@ if($("#b-wiz"))$("#b-wiz").onclick=()=>abrirWiz();
 
 // Cada título de la pestaña Hoy pliega todo lo que va debajo, hasta el título siguiente.
 // Arrancan cerrados, menos el resumen y el aviso; despues se recuerda como los dejaste.
-const SEC_ABRE={llevas:1,sug:1};
+// Arrancan todas contraidas cada vez que se abre la app; lo que abras vale
+// mientras la tengas abierta, no se guarda.
+const SEC_AB={};
 function plegables(){
   const sec=$("#v-hoy"); if(!sec)return;
-  S.sec=S.sec||{};
   [...sec.querySelectorAll("h2.tit[data-sec]")].forEach(h=>{
     if(h.dataset.listo)return;
     h.dataset.listo="1";
@@ -2853,12 +2887,12 @@ function plegables(){
     }
     h.after(cuerpo);
     h.classList.add("pleg");
-    const abierta=(S.sec[k]===undefined)?!!SEC_ABRE[k]:!!S.sec[k];
+    const abierta=!!SEC_AB[k];
     h.classList.toggle("ab",abierta); cuerpo.classList.toggle("ab",abierta);
     h.onclick=()=>{
       const ab=!cuerpo.classList.contains("ab");
       h.classList.toggle("ab",ab); cuerpo.classList.toggle("ab",ab);
-      S.sec[k]=ab?1:0; guardar();
+      SEC_AB[k]=ab;
       if(ab)requestAnimationFrame(()=>{
         const r=h.getBoundingClientRect();
         if(r.top<56)h.scrollIntoView({block:"start",behavior:"smooth"});
