@@ -30,6 +30,27 @@
 
 <!-- ====== HOY ====== -->
 <section id="v-hoy">
+<h2 class="tit fijo" id="t-llevas"><svg class="ic"><use href="#i-llama"/></svg>LO QUE LLEVÁS HOY</h2>
+<div class="card tot" id="card-tot">
+  <div class="tfila" id="t-kcal-c">
+    <div class="tl"><span class="et">ENERGÍA</span>
+      <span class="v" id="t-kcal">0<small> / 2100 kcal</small></span>
+      <span class="fa" id="t-kcal-f"></span></div>
+    <div class="b"><i id="t-kcal-b" style="width:0%"></i></div></div>
+  <div class="tfila" id="t-prot-c">
+    <div class="tl"><span class="et">PROTEÍNA</span>
+      <span class="v" id="t-prot">0<small> / 165 g</small></span>
+      <span class="fa" id="t-prot-f"></span></div>
+    <div class="b"><i id="t-prot-b" style="width:0%"></i></div></div>
+  <div class="tfila" id="t-agua-c">
+    <div class="tl"><span class="et">AGUA</span>
+      <span class="v" id="t-agua">0<small> / 0 ml</small></span>
+      <span class="fa" id="t-agua-f"></span></div>
+    <div class="b"><i id="t-agua-b" style="width:0%"></i></div></div>
+</div>
+<p class="resu hide" id="sin-meta" style="margin:-6px 0 0">Todavía no pusiste tus metas. Las ponés en Ajustes.</p>
+<p class="saldo hide" id="saldo"></p>
+
 <h2 class="tit hide" id="t-sug" data-sec="sug"><svg class="ic"><use href="#i-idea"/></svg>PARA MEJORAR HOY</h2>
 <div class="card hide" id="c-sug"></div>
 
@@ -72,16 +93,6 @@
 
 <h2 class="tit" data-sec="comidas"><svg class="ic"><use href="#i-plato"/></svg>COMIDAS DE HOY <span id="plan-act" style="letter-spacing:0;text-transform:none;font-weight:400"></span></h2>
 <div class="card" style="padding:4px 16px" id="comidas-hoy"></div>
-
-<h2 class="tit" id="t-llevas" data-sec="llevas"><svg class="ic"><use href="#i-llama"/></svg>LO QUE LLEVÁS HOY</h2>
-<div class="card tot">
-  <div><div class="et">ENERGÍA</div><div class="v" id="t-kcal">0<small> / 2100 kcal</small></div>
-       <div class="b"><i id="t-kcal-b" style="width:0%"></i></div></div>
-  <div><div class="et">PROTEÍNA</div><div class="v" id="t-prot">0<small> / 165 g</small></div>
-       <div class="b"><i id="t-prot-b" style="width:0%"></i></div></div>
-</div>
-<p class="resu hide" id="sin-meta" style="margin:-6px 0 0">Todavía no pusiste tus metas. Las ponés en Ajustes.</p>
-<p class="saldo hide" id="saldo"></p>
 
 <h2 class="tit" data-sec="agua"><svg class="ic"><use href="#i-gota"/></svg>AGUA</h2>
 <div class="card">
@@ -219,6 +230,19 @@
   </div>
   <svg class="graf" id="graf" viewBox="0 0 300 130" preserveAspectRatio="none" aria-hidden="true"></svg>
   <p class="graf-vacio hide" id="graf-vacio">Con dos registros o más te dibujo la curva.</p>
+</div>
+
+<h2 class="tit"><svg class="ic"><use href="#i-tabla"/></svg>CÓMO FUE LA SEMANA</h2>
+<div class="card" id="c-semana">
+  <div class="ord" id="sem-sel" style="margin:0 0 12px">
+    <button data-s="kcal" class="on">Energía</button>
+    <button data-s="prot">Proteína</button>
+    <button data-s="agua">Agua</button>
+  </div>
+  <svg class="graf sem" id="sem-graf" viewBox="0 0 300 140" aria-hidden="true"></svg>
+  <div id="sem-prom"></div>
+  <p class="sem-txt" id="sem-txt"></p>
+  <p class="graf-vacio hide" id="sem-vacio">Cargá un par de días y acá te muestro cómo venís.</p>
   <ul class="pl" id="p-lista"></ul>
   <p class="vacio hide" id="p-vacio">Todavía no registraste ningún peso.</p>
 </div>

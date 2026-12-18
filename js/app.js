@@ -319,6 +319,20 @@ function pintarTotales(){
     const r=v/m; el.style.width=Math.min(100,r*100).toFixed(1)+"%";
     el.className=r>1.12?"pasado":(r>=.9?"lleno":"");};
   bar($("#t-kcal-b"),k,S.kcal); bar($("#t-prot-b"),p,S.prot);
+  const ag=dia().agua||0, meta=S.meta||0;
+  $("#t-agua-c").style.display = meta>0?"":"none";
+  if(meta>0){ $("#t-agua").innerHTML=ag+'<small> / '+meta+' ml</small>'; bar($("#t-agua-b"),ag,meta); }
+  // cuanto falta de cada cosa, al lado de su barra
+  const falta=(id,v,m)=>{
+    const el=$(id); if(!el)return;
+    if(!(m>0)){el.textContent="";return;}
+    const f=Math.round(m-v);
+    el.className = "fa"+(f<=0?" ok":"");
+    el.textContent = f>0 ? "faltan "+f.toLocaleString("es-UY")
+                         : (f<-m*0.08 ? "+"+Math.abs(f).toLocaleString("es-UY") : "✓ llegaste");
+    if(f<-m*0.08)el.className="fa pasado";
+  };
+  falta("#t-kcal-f",k,S.kcal); falta("#t-prot-f",p,S.prot); falta("#t-agua-f",ag,meta);
   $("#sin-meta").classList.toggle("hide",S.kcal>0||S.prot>0);
   const [ak,ap]=armadoDia(), el=$("#saldo");
   if(S.kcal>0){
@@ -622,6 +636,128 @@ function pintarGrafico(asc){
   h+='<text x="'+X(pts0.length-1)+'" y="'+(Y(ulti)-9)+'" font-size="11" font-weight="700" fill="'+color+'" text-anchor="end">'+fmt(ulti)+' '+uni+'</text>';
   g.innerHTML=h;
 }
+// ====== CÓMO FUE LA SEMANA ======
+let SEM="kcal";
+const SEM_DEF={
+  kcal:{et:"kcal", meta:()=>S.kcal, col:"var(--teal)", nom:"energía"},
+  prot:{et:"g",    meta:()=>S.prot, col:"#B25B8E",     nom:"proteína"},
+  agua:{et:"ml",   meta:()=>S.meta, col:"#3E7EA8",     nom:"agua"}
+};
+// Los ultimos 7 dias, de mas viejo a mas nuevo, con lo que haya quedado registrado.
+function semanaDatos(){
+  const out=[], hoy=new Date();
+  for(let n=6;n>=0;n--){
+    const f=new Date(hoy); f.setDate(f.getDate()-n);
+    const k=f.getFullYear()+"-"+dosP(f.getMonth()+1)+"-"+dosP(f.getDate());
+    const d=S.dias[k];
+    if(!d){ out.push({k:k,f:f,vacio:true,kcal:0,prot:0,agua:0}); continue; }
+    const [kc,pr]=kpDe(d);
+    const ay=ayunoNoche(k);
+    out.push({k:k,f:f,vacio:(kc<=0&&!(d.agua>0)),kcal:kc,prot:pr,agua:d.agua||0,
+              entreno:!!d.entreno,
+              ayuno:(ay!==null&&ay>2&&ay<23)?ay:null,   // fuera los dias a medio cargar
+              hoy:(n===0)});
+  }
+  return out;
+}
+function pintarSemana(){
+  const g=$("#sem-graf"); if(!g)return;
+  const dd=semanaDatos(), con=dd.filter(x=>!x.vacio);
+  const vac=$("#sem-vacio");
+  if(con.length<2){ g.style.display="none"; $("#sem-prom").innerHTML=""; $("#sem-txt").textContent="";
+                    if(vac)vac.classList.remove("hide"); return; }
+  g.style.display="block"; if(vac)vac.classList.add("hide");
+  $$("#sem-sel [data-s]").forEach(b=>b.classList.toggle("on",b.dataset.s===SEM));
+
+  const def=SEM_DEF[SEM], meta=def.meta()||0;
+  const vals=dd.map(x=>x[SEM]);
+  const tope=Math.max(meta*1.1, ...vals, 1);
+  const W=300,H=140, base=H-22, alto=base-14;
+  const anchoCol=W/dd.length, bw=Math.min(28,anchoCol*0.6);
+  let h="";
+  if(meta>0){                                   // la linea de la meta
+    const y=base-meta/tope*alto;
+    h+='<line x1="0" y1="'+y.toFixed(1)+'" x2="'+W+'" y2="'+y.toFixed(1)+
+       '" stroke="var(--muted)" stroke-width="1" stroke-dasharray="4 4" opacity=".5"/>';
+    h+='<text x="'+(W-2)+'" y="'+(y-4).toFixed(1)+'" font-size="9" fill="var(--muted)" text-anchor="end">meta '+meta+'</text>';
+  }
+  const DIAS=["D","L","M","M","J","V","S"];
+  dd.forEach((x,i)=>{
+    const cx=anchoCol*i+anchoCol/2, v=x[SEM];
+    const alt=v>0?Math.max(2,v/tope*alto):0;
+    const y=base-alt;
+    const lleno = meta>0 && v>=meta*0.9;
+    const pasado= meta>0 && SEM==="kcal" && v>meta*1.12;
+    const col = v<=0 ? "var(--line)" : pasado ? "#B4463C" : lleno ? def.col : def.col;
+    const op  = v<=0 ? "1" : (lleno||pasado) ? "1" : ".42";
+    if(alt>0) h+='<rect x="'+(cx-bw/2).toFixed(1)+'" y="'+y.toFixed(1)+'" width="'+bw.toFixed(1)+
+                 '" height="'+alt.toFixed(1)+'" rx="4" fill="'+col+'" opacity="'+op+'"/>';
+    else      h+='<rect x="'+(cx-bw/2).toFixed(1)+'" y="'+(base-3)+'" width="'+bw.toFixed(1)+
+                 '" height="3" rx="1.5" fill="var(--line)"/>';
+    if(v>0) h+='<text x="'+cx.toFixed(1)+'" y="'+(y-4).toFixed(1)+'" font-size="9" font-weight="700" fill="'+
+               (pasado?"#B4463C":"var(--ink)")+'" text-anchor="middle">'+Math.round(v)+'</text>';
+    const esHoyB = i===dd.length-1;
+    h+='<text x="'+cx.toFixed(1)+'" y="'+(H-6)+'" font-size="10" fill="'+(esHoyB?def.col:"var(--muted)")+
+       '" font-weight="'+(esHoyB?"700":"500")+'" text-anchor="middle">'+DIAS[x.f.getDay()]+'</text>';
+  });
+  g.innerHTML=h;
+
+  // promedios de los dias que tienen algo cargado
+  const cerr=con.filter(x=>!x.hoy);              // dias terminados
+  const bas=cerr.length?cerr:con;
+  const prom=c=>bas.reduce((a,x)=>a+x[c],0)/bas.length;
+  const cumple=(c,m)=>m>0?bas.filter(x=>x[c]>=m*0.9).length:0;
+  const ays=bas.map(x=>x.ayuno).filter(x=>x!==null&&x!==undefined);
+  const promAy=ays.length?ays.reduce((a,b)=>a+b,0)/ays.length:null;
+  const ent=bas.filter(x=>x.entreno).length;
+  const caja=(et,v,sub)=>'<div class="sbox"><div class="se">'+et+'</div><div class="sv">'+v+
+                         '</div><div class="ss">'+(sub||"")+'</div></div>';
+  let hp='<div class="sgrid">';
+  hp+=caja("ENERGÍA",Math.round(prom("kcal"))+" <i>kcal</i>",
+           S.kcal>0?"promedio · meta "+S.kcal:"promedio por día");
+  hp+=caja("PROTEÍNA",Math.round(prom("prot"))+" <i>g</i>",
+           S.prot>0?cumple("prot",S.prot)+" de "+bas.length+" días llegaste":"promedio por día");
+  hp+=caja("AGUA",Math.round(prom("agua"))+" <i>ml</i>",
+           S.meta>0?cumple("agua",S.meta)+" de "+bas.length+" días llegaste":"promedio por día");
+  hp+=caja("AYUNO",promAy!==null?hhm(promAy):"—",
+           promAy!==null?(ays.length+(ays.length===1?" noche medida":" noches medidas"))
+                        :"faltan horarios de comida");
+  if(((S.mods||{}).entreno!==false)) hp+=caja("ENTRENAMIENTOS",ent,"en "+bas.length+" días");
+  hp+='</div>';
+  $("#sem-prom").innerHTML=hp;
+
+  // una conclusion corta: lo que viene bien y lo que conviene mirar
+  const bien=[], mirar=[];
+  if(S.kcal>0){
+    const dif=prom("kcal")-S.kcal;
+    if(Math.abs(dif)<=S.kcal*0.08) bien.push("venís clavado en tus calorías");
+    else if(dif>0) mirar.push("estás comiendo <b>"+Math.round(dif)+" kcal de más por día</b>");
+    else mirar.push("estás <b>"+Math.round(-dif)+" kcal por debajo</b> por día, y comer de menos también te juega en contra");
+  }
+  if(S.prot>0){
+    const c=cumple("prot",S.prot);
+    if(c>=bas.length-1) bien.push("la proteína la estás cumpliendo");
+    else mirar.push("la proteína solo llegó <b>"+c+" de "+bas.length+" días</b> (promedio "+Math.round(prom("prot"))+" g de "+S.prot+")");
+  }
+  if(S.meta>0){
+    const c=cumple("agua",S.meta);
+    if(c>=bas.length-1) bien.push("el agua va bien");
+    else if(c<=bas.length/2) mirar.push("el agua quedó corta <b>"+(bas.length-c)+" de "+bas.length+" días</b>");
+  }
+  if(promAy!==null&&S.tipo){
+    const obj=parseInt((S.tipo||"16:8").split(":")[0],10);
+    if(promAy>=obj-0.5) bien.push("el ayuno te está dando "+hhm(promAy)+" por noche");
+    else mirar.push("el ayuno promedio es de <b>"+hhm(promAy)+"</b>, menos de las "+obj+" h que buscás");
+  }
+  let t="";
+  if(cerr.length)t+='<span class="sem-base">Sobre '+cerr.length+
+    (cerr.length===1?' día terminado':' días terminados')+' (hoy todavía va por la mitad). </span>';
+  if(bien.length) t+='<span class="bien">✓ '+bien.join(" · ")+".</span> ";
+  if(mirar.length) t+='<span class="mirar">Para la semana que viene: '+mirar.join("; ")+".</span>";
+  if(!t) t="Cargá unos días más y acá te digo cómo venís.";
+  $("#sem-txt").innerHTML=t;
+}
+
 // ====== QUÉ EVITAR / QUÉ COMPRAR ======
 const EV_BLOQ=[["x","⊘ NO COMER AHORA","Mientras dure la prueba. No los compres."],
                ["ok","✓ PUEDO COMER","Ya probados o seguros. Esta es la lista para el super."],
@@ -1134,6 +1270,7 @@ $$("nav.tabs button").forEach(b=>b.onclick=()=>{
   const enHoy=b.dataset.v==="hoy";
   $(".nav-dia").classList.toggle("hide",!enHoy);
   if(!enHoy)$("#b-hoy").classList.add("hide"); else pintarNav();
+  if(b.dataset.v==="peso")pintarSemana();
   window.scrollTo(0,0);
 });
 const agua=n=>{const d=dia();d.agua=Math.max(0,d.agua+n);guardar();pintarAgua();};
@@ -2157,6 +2294,10 @@ function plegables(){
     };
   });
 }
+$("#sem-sel").onclick=e=>{
+  const b=e.target.closest("[data-s]"); if(!b)return;
+  SEM=b.dataset.s; pintarSemana();
+};
 $("#b-comida-mas").onclick=()=>hojaComidaNueva();
 $("#s-extras").onclick=e=>{
   const b=e.target.closest("[data-exdel]"); if(!b)return;
@@ -2168,6 +2309,7 @@ $("#s-extras").onclick=e=>{
   pintarExtras(); pintarComidasHoy(); pintarEstado(); pintarPlanes(); pintarEtapas();
 };
 pintarExtras();
+pintarSemana();
 plegables();
 
 setInterval(()=>{try{pintarEstado();pintarEtapas();}catch(e){}},30000);
