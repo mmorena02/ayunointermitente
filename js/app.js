@@ -1727,7 +1727,7 @@ function panelAcomp(w,i,nom,sug){
   };
   return true;
 }
-function abrirHoja(i){
+function abrirHoja(i,busca){
   const w=document.createElement("div"); w.className="hoja";
   w.innerHTML='<div class="pan pan-bus"><input id="h-bus" type="search" placeholder="Buscar alimento…" autocomplete="off">'+
               '<div class="ord"><button data-ord="az" class="on">A-Z</button>'+
@@ -1762,6 +1762,7 @@ function abrirHoja(i){
       + '<li data-nuevo="1" style="border-bottom:0"><b style="color:var(--teal)">+ Crear un alimento nuevo'+
         '<em>Lo cargás vos con sus calorías y queda guardado para siempre.</em></b></li>';
   }
+  if(busca){bus.value=busca;}
   render(); bus.oninput=render;
   w.querySelector(".ord").onclick=ev=>{
     const b=ev.target.closest("[data-ord]"); if(!b)return;
@@ -2354,6 +2355,16 @@ function plegables(){
     };
   });
 }
+$("#b-cafe-alim").onclick=()=>{
+  const ds=idxDia();
+  // la comida en curso: la primera sin tildar, o la ultima si ya estan todas
+  const ahora=min(hhmm(new Date()));
+  let i=ds.find(j=>!(dia().items[j]||[]).some(x=>x.ck) && min(COMIDAS[j].h||"23:59")>=ahora-90);
+  if(i===undefined)i=ds.find(j=>!(dia().items[j]||[]).some(x=>x.ck));
+  if(i===undefined)i=ds[ds.length-1];
+  ABIERTA=i; pintarComidasHoy();
+  abrirHoja(i,"café");
+};
 $("#sem-sel").onclick=e=>{
   const b=e.target.closest("[data-s]"); if(!b)return;
   SEM=b.dataset.s; pintarSemana();
